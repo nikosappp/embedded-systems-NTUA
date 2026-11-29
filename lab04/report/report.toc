@@ -1,0 +1,29 @@
+\xpg@aux {}{greek}
+\contentsline {section}{\numberline {1}Cross-compiling προγραμμάτων για ARM}{3}{}%
+\contentsline {subsection}{\numberline {1.1}Προβλήματα κατά το χτίσιμο των cross-compilers}{3}{}%
+\contentsline {subsection}{\numberline {1.2}Ερώτημα 1: armel και armhf}{3}{}%
+\contentsline {subsection}{\numberline {1.3}Ερώτημα 2: Επιλογή του target}{4}{}%
+\contentsline {subsection}{\numberline {1.4}Ερώτημα 3: Επιλογή βιβλιοθήκης C}{4}{}%
+\contentsline {subsection}{\numberline {1.5}Ερώτημα 4: Οι εντολές \texttt {file} και \texttt {readelf}}{5}{}%
+\contentsline {paragraph}{\texttt {file}:}{6}{}%
+\contentsline {paragraph}{\texttt {readelf -h}:}{7}{}%
+\contentsline {paragraph}{\texttt {readelf -A}:}{7}{}%
+\contentsline {subsection}{\numberline {1.6}Ερώτημα 5: Σύγκριση με τον cross-compiler της Linaro}{7}{}%
+\contentsline {subsection}{\numberline {1.7}Ερώτημα 6: Εκτέλεση στο target μηχάνημα}{8}{}%
+\contentsline {paragraph}{Ποια libc φορτώνεται:}{8}{}%
+\contentsline {paragraph}{Εξήγηση του σφάλματος:}{8}{}%
+\contentsline {paragraph}{Υπό ποιες προϋποθέσεις μπορεί να εκτελεστεί:}{9}{}%
+\contentsline {subsection}{\numberline {1.8}Ερώτημα 7: Static linking και strip}{9}{}%
+\contentsline {paragraph}{Static έναντι dynamic:}{10}{}%
+\contentsline {paragraph}{Διαφορά μεταξύ των δύο static εκτελέσιμων:}{11}{}%
+\contentsline {paragraph}{Μετά το strip:}{11}{}%
+\contentsline {subsection}{\numberline {1.9}Ερώτημα 8: Τροποποιημένη glibc}{11}{}%
+\contentsline {paragraph}{A. Εκτέλεση στο host:}{11}{}%
+\contentsline {paragraph}{B. Εκτέλεση στο target:}{11}{}%
+\contentsline {paragraph}{C. Εκτέλεση στο target με \texttt {-static}:}{11}{}%
+\contentsline {section}{\numberline {2}Cross-compiling του πυρήνα του Linux}{11}{}%
+\contentsline {subsection}{\numberline {2.1}Προβλήματα κατά το χτίσιμο του πυρήνα}{11}{}%
+\contentsline {subsection}{\numberline {2.2}Βήματα για τη μεταγλώττιση του πυρήνα με το system call}{12}{}%
+\contentsline {subsection}{\numberline {2.3}Ερώτημα 1: Ο νέος πυρήνας}{12}{}%
+\contentsline {subsection}{\numberline {2.4}Ερώτημα 2: Προσθήκη system call}{13}{}%
+\contentsline {subsection}{\numberline {2.5}Ερώτημα 3: Πρόγραμμα που χρησιμοποιεί το system call}{14}{}%

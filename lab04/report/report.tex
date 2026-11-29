@@ -1,0 +1,458 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, left=2cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{amsmath, amsfonts}
+\usepackage{graphicx}
+\usepackage{polyglossia}
+\usepackage{float}
+\setdefaultlanguage{greek}
+\setotherlanguage{english}
+\setmainfont{Palatino Linotype}
+\newfontfamily\greekfonttt{Consolas}[Scale=MatchLowercase]
+%\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{bm}
+
+% This is for code
+\usepackage{listings}
+\usepackage{xcolor} % Required for custom colors
+
+% This is for CSV
+\usepackage{csvsimple-l3}
+
+\usepackage{enumitem}
+\setlength{\emergencystretch}{3em}
+
+
+% Define custom colors
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Define a custom style for C code
+\lstdefinestyle{CStyle}{
+    language=C,
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\begin{document}
+
+% --- HEADER START ---
+\noindent
+\begin{minipage}[t]{\textwidth}
+    {\large \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}} \\
+    \textbf{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών} \\    
+    \textbf{Τομέας Τεχνολογίας Πληροφορικής και Υπολογιστών} \\
+    Μάθημα: "Σχεδιασμός Ενσωματωμένων Συστημάτων" \\
+    Ακαδ. Έτος: 2026-2027
+\end{minipage}
+
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{1cm}
+% --- HEADER END ---
+
+
+% --- TITLE SECTION ---
+\begin{center}
+    {\LARGE \textbf{4η Εργαστηριακή Άσκηση}} \\[0.5cm]
+    {\large Cross-compiling προγραμμάτων για ARM αρχιτεκτονική}
+\end{center}
+\vspace{1cm}
+
+
+% --- AUTHORS SECTION ---
+\begin{center}
+	\textbf{Αποστολόπουλος Νικόλαος} \\
+	(03122614) \\
+	\textbf{Γκριμπογιάννης Χαρίλαος} \\
+	(03122002)
+\end{center}
+\vspace{1cm}
+
+% --- ABSTRACT SECTION ---
+\begin{center}
+    \textbf{\large Περίληψη}
+\end{center}
+
+\noindent
+Η εργασία αυτή εκπονήθηκε στο πλαίσιο του μαθήματος "Σχεδιασμός Ενσωματωμένων Συστημάτων" και έχει ως θέμα το cross-compiling για την αρχιτεκτονική ARM. Στο πρώτο μέρος χτίζουμε έναν cross-compiler με το crosstool-NG και τον συγκρίνουμε με τον έτοιμο cross-compiler της Linaro. Στο δεύτερο μέρος μεταγλωττίζουμε έναν πυρήνα Linux για ένα εικονικό μηχάνημα ARM στον QEMU και του προσθέτουμε ένα δικό μας system call.
+\pagebreak
+
+\tableofcontents
+\pagebreak
+
+\section{Cross-compiling προγραμμάτων για ARM}
+
+\subsection{Προβλήματα κατά το χτίσιμο των cross-compilers}
+
+Ως host χρησιμοποιήθηκε Ubuntu μέσω WSL2. Ο custom cross-compiler χτίστηκε με το crosstool-NG (δείγμα \texttt{arm-cortexa9\_neon-linux-gnueabihf}, GCC 16.2.0, glibc 2.44), ενώ ως έτοιμος cross-compiler χρησιμοποιήθηκε ο Linaro GCC 4.8.3 (glibc 2.19). Τα προβλήματα που προέκυψαν οφείλονταν σε εργαλεία που έλειπαν από το σύστημα.
+
+\begin{description}[style=nextline, leftmargin=1.5em, itemsep=0.8em, font=\normalfont\bfseries]
+\item[Αποτυχία του \texttt{bootstrap}]
+Το \texttt{./bootstrap} δεν δημιούργησε το \texttt{configure}, επειδή τα Autotools δεν ήταν εγκατεστημένα στο Ubuntu και χρησιμοποιήθηκε αντί αυτών μια εγκατάσταση των Windows μέσω του \texttt{PATH}. Το λύσαμε εγκαθιστώντας τα \texttt{autoconf}, \texttt{automake} και \texttt{libtool}.
+
+\item[Απουσία \texttt{makeinfo}]
+Το \texttt{./configure} σταμάτησε επειδή έλειπε το \texttt{makeinfo}. Μετά την εγκατάσταση του πακέτου \texttt{texinfo}, το build ολοκληρώθηκε χωρίς σφάλματα (περίπου 95 λεπτά).
+
+\item[Ο Linaro δεν εκτελούνταν]
+Ο \texttt{arm-linux-gnueabihf-gcc} έβγαζε \texttt{required file not found}, επειδή τα binaries του Linaro είναι 32-bit και το σύστημα δεν είχε τις αντίστοιχες 32-bit βιβλιοθήκες. Το λύσαμε εγκαθιστώντας τες μέσω της αρχιτεκτονικής i386.
+\end{description}
+
+\subsection{Ερώτημα 1: armel και armhf}
+
+Και τα δύο images περιέχουν Debian 7 Wheezy για ARM 32-bit, όμως ανήκουν σε διαφορετικά \textit{ports} του Debian. Ένα port είναι ολόκληρη η διανομή (πυρήνας, glibc, βασικά εργαλεία, πακέτα) μεταγλωττισμένη για συγκεκριμένη αρχιτεκτονική και ABI. Το armel και το armhf αφορούν την ίδια αρχιτεκτονική και διαφέρουν μόνο στο ABI. Αυτό αρκεί για να χρειάζονται ξεχωριστά ports, αφού τα binaries του ενός δεν μπορούν να συνδεθούν με τις βιβλιοθήκες του άλλου.
+
+Το ABI (Application Binary Interface) είναι η συμφωνία σε επίπεδο binary που πρέπει να τηρούν δύο κομμάτια μεταγλωττισμένου κώδικα για να συνεργαστούν, π.χ. ένα εκτελέσιμο και η libc. Ορίζει σε ποιους καταχωρητές περνούν τα ορίσματα και η τιμές επιστροφής (calling convention), το μέγεθος και την ευθυγράμμιση των τύπων, το endianness, τον τρόπο κλήσης των system calls και το format του εκτελέσιμου (ELF). Για τον ARM το επίσημο ABI είναι το EABI (Embedded ABI). Από αυτό προκύπτει και το \texttt{gnueabihf} στο όνομα του compiler \texttt{arm-cortexa9\_neon-linux-gnueabihf}: GNU libc, EABI, hard-float.
+
+Και τα δύο ports είναι little-endian με EABI και διαφέρουν μόνο στον χειρισμό των αριθμών κινητής υποδιαστολής (float ABI). Ο ARM διαθέτει ακέραιους καταχωρητές (\texttt{r0}--\texttt{r15}) και καταχωρητές της μονάδας κινητής υποδιαστολής VFP (\texttt{s0}--\texttt{s31} / \texttt{d0}--\texttt{d15}). Παλαιότεροι ή φθηνότεροι επεξεργαστές ARM δεν διαθέτουν καθόλου FPU.
+
+\begin{itemize}
+\item \textbf{armel (soft-float):} Δεν απαιτεί FPU. Τα float ορίσματα περνούν σε ακέραιους καταχωρητές και οι πράξεις κινητής υποδιαστολής συχνά εξομοιώνονται σε software.
+\item \textbf{armhf (hard-float):} Απαιτεί ARMv7 με FPU (VFPv3). Τα float ορίσματα περνούν απευθείας στους καταχωρητές της FPU και οι πράξεις γίνονται σε hardware, άρα είναι ταχύτερες. 
+\end{itemize}
+
+Τα ακρωνύμια υποδεικνύουν:
+\begin{itemize}
+\item \textbf{hf}: \textit{hard-float}, δηλαδή οι αριθμοί κινητής υποδιαστολής περνούν απευθείας σε καταχωρητές της FPU.
+\item \textbf{el}: \textit{EABI little-endian}, δηλαδή ARM EABI με little-endian σειρά bytes. Σε αυτό το port οι αριθμοί κινητής υποδιαστολής χειρίζονται με soft-float ABI.
+\end{itemize}
+
+\subsection{Ερώτημα 2: Επιλογή του target}
+
+Επιλέξαμε το \texttt{arm-cortexa9\_neon-linux-gnueabihf} γιατί αντιστοιχεί ακριβώς στο σύστημα όπου θα τρέξουν τα εκτελέσιμα. Ο QEMU, με την πλατφόρμα \texttt{vexpress-a9}, εξομοιώνει έναν επεξεργαστή Cortex-A9 (ARMv7) με FPU και NEON, ενώ πάνω του τρέχει Linux, και συγκεκριμένα το armhf Debian, που χρησιμοποιεί glibc και hard-float ABI. 
+
+Αν κάποιο κομμάτι δεν ταίριαζε με το target, το αποτέλεσμα θα εξαρτιόταν από το ποιο κομμάτι διαφέρει:
+
+\begin{itemize}
+\item \textbf{Άλλη αρχιτεκτονική (π.χ. x86, aarch64, mips):} Το εκτελέσιμο δεν θα έτρεχε καθόλου. Ο πυρήνας ελέγχει το πεδίο \texttt{Machine} στο ELF header, και αν αυτό δεν αντιστοιχεί σε ARM αρνείται να φορτώσει το αρχείο με \texttt{Exec format error}. 
+\item \textbf{Νεότερος ARM (π.χ. Cortex-A15):} Ο compiler μπορεί να παράγει εντολές που ο Cortex-A9 δεν υποστηρίζει, όπως διαίρεση ακεραίων σε hardware (\texttt{sdiv}/\texttt{udiv}). Το πρόγραμμα θα ξεκινούσε κανονικά, αλλά μόλις εκτελούνταν μια τέτοια εντολή θα τερματιζόταν με \texttt{Illegal instruction} (\texttt{SIGILL}). Το σφάλμα αυτό είναι ύπουλο, γιατί μπορεί να εμφανιστεί στη μέση της εκτέλεσης ή και καθόλου, αν ο συγκεκριμένος κώδικας δεν εκτελεστεί ποτέ.
+\item \textbf{Παλαιότερος ή γενικότερος ARM με το ίδιο ABI (π.χ. Cortex-A8):} Το πρόγραμμα θα έτρεχε σωστά, αλλά λιγότερο αποδοτικά, αφού δεν θα αξιοποιούσε όλες τις δυνατότητες του Cortex-A9.
+\item \textbf{Άλλο ABI (π.χ. soft-float):} Το εκτελέσιμο δεν θα ήταν συμβατό με τις βιβλιοθήκες του armhf συστήματος. Θα ζητούσε τον loader \texttt{/lib/ld-linux.so.3} του armel, ο οποίος δεν υπάρχει στο VM, οπότε θα αποτύγχανε ήδη από την εκκίνηση.
+\item \textbf{Compiler για bare-metal (π.χ. \texttt{arm-none-eabi}):} Ο κώδικας μεταγλωττίζεται για να τρέχει απευθείας στο hardware, χωρίς λειτουργικό σύστημα, οπότε δεν χρησιμοποιεί τα system calls ούτε τον κώδικα εκκίνησης του Linux. Μέσα στο VM, στην καλύτερη περίπτωση δεν θα φορτωνόταν και στη χειρότερη θα κρασάριζε μόλις επιχειρούσε I/O.
+\end{itemize}
+
+\subsection{Ερώτημα 3: Επιλογή βιβλιοθήκης C}
+
+Η βιβλιοθήκη C (libc) περιέχει τις συναρτήσεις που χρησιμοποιεί ένα πρόγραμμα C (π.χ. \texttt{printf}, \texttt{fopen}, \texttt{gettimeofday}) και λειτουργεί ως ενδιάμεσο στρώμα ανάμεσα στο πρόγραμμα και στον πυρήνα, μετατρέποντας τις κλήσεις τους σε system calls. Παρέχει επίσης τον κώδικα εκκίνησης που τρέχει πριν και μετά τη \texttt{main}. Υπάρχουν διάφορες υλοποιήσεις της, όπως η glibc, η musl και η uClibc. Όλες προσφέρουν το ίδιο API, αλλά δεν είναι συμβατές μεταξύ τους σε επίπεδο binary.
+
+Στο βήμα 9 κρατήσαμε τη \textbf{glibc} (έκδοση 2.44), που είναι η προεπιλογή του sample \texttt{arm-cortexa9\_neon-linux-gnueabihf}. Την επιλέξαμε γιατί είναι η βιβλιοθήκη C του target συστήματος. Όπως φαίνεται στο Σχήμα \ref{fig:ldd-vm}, με την εντολή \texttt{ldd} στο VM τα προγράμματα του Debian φορτώνουν τη \texttt{libc.so.6} από το \texttt{/lib/arm-linux-gnueabihf/}, ενώ το \texttt{ldd --version} δείχνει EGLIBC 2.13, την παραλλαγή της glibc που χρησιμοποιεί το Debian Wheezy.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{ldd_vm.png}
+    \caption{Οι δυναμικές βιβλιοθήκες του \texttt{/bin/ls} και η έκδοση της libc στο VM}
+    \label{fig:ldd-vm}
+\end{figure}
+
+Η επιλογή αυτή έχει σημασία λόγω του dynamic linking, που είναι η προεπιλογή. Το εκτελέσιμο δεν περιέχει τον κώδικα της libc, αλλά μόνο μια αναφορά στη \texttt{libc.so.6}. Κατά την εκτέλεση, ο dynamic loader τη συνδέει με τη libc του συστήματος όπου τρέχει το πρόγραμμα, δηλαδή του VM και όχι του cross-compiler. Αν επιλέγαμε άλλη βιβλιοθήκη C (π.χ. musl ή uClibc), τα δυναμικά συνδεδεμένα εκτελέσιμα δεν θα έβρισκαν στο VM τη βιβλιοθήκη που χρειάζονται και δεν θα έτρεχαν, εκτός αν τα συνδέαμε στατικά.
+
+\subsection{Ερώτημα 4: Οι εντολές \texttt{file} και \texttt{readelf}}
+
+Κάναμε compile το \texttt{phods.c} με τον cross-compiler του crosstool-NG (\texttt{arm-cortexa9\_neon-linux-gnueabihf-gcc}). Η μεταγλώττιση έγινε στο host (x86), αλλά παρήγαγε εκτελέσιμο για ARM. Εμφανίστηκαν μόνο δύο warnings για αχρησιμοποίητες μεταβλητές (\texttt{i}, \texttt{j}), που δεν επηρεάζουν το αποτέλεσμα. Η έξοδος των εντολών φαίνεται στο Σχήμα \ref{fig:file-readelf}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{file_readelf_crosstool.png}
+    \caption{Μεταγλώττιση του \texttt{phods.c} και έξοδος των \texttt{file} και \texttt{readelf -h -A}}
+    \label{fig:file-readelf}
+\end{figure}
+
+Το ELF (Executable and Linkable Format) είναι το format των εκτελέσιμων και των βιβλιοθηκών στο Linux, το ίδιο για x86 και για ARM. Αυτό που αλλάζει από αρχιτεκτονική σε αρχιτεκτονική είναι οι τιμές των πεδίων του, και αυτές ακριβώς εμφανίζουν οι δύο εντολές.
+
+\paragraph{\texttt{file}:} Δίνει σε μία γραμμή μια περίληψη του τύπου του αρχείου. Το \texttt{phods\_crosstool.out} είναι:
+\begin{itemize}
+\item εκτελέσιμο ELF 32-bit, little-endian (LSB), για ARM, με EABI5,
+\item dynamically linked, δηλαδή η libc δεν περιέχεται στο αρχείο αλλά φορτώνεται κατά την εκτέλεση,
+\item με interpreter τον \texttt{/lib/ld-linux-armhf.so.3}, δηλαδή τον loader του armhf, ίδιο με αυτόν του VM,
+\item για GNU/Linux 3.2.0 και νεότερο, έκδοση που ικανοποιεί και ο πυρήνας του VM (3.2.0),
+\item with debug\_info και not stripped, δηλαδή περιέχει πληροφορίες αποσφαλμάτωσης και πίνακα συμβόλων.
+\end{itemize}
+
+\paragraph{\texttt{readelf -h}:} Εμφανίζει το ELF header του αρχείου. Από αυτό προκύπτει ότι πρόκειται για εκτελέσιμο (τύπος EXEC) κλάσης ELF32, little-endian, για μηχάνημα ARM. Το πεδίο Machine είναι αυτό που ελέγχει ο πυρήνας πριν φορτώσει το αρχείο. Το entry point (\texttt{0x104c0}) δείχνει τη διεύθυνση της \texttt{\_start}, του κώδικα εκκίνησης της libc, από τον οποίο ξεκινά η εκτέλεση και καλείται στη συνέχεια η \texttt{main}. Τέλος, στα flags επιβεβαιώνεται το ABI (Version5 EABI, hard-float).
+
+\paragraph{\texttt{readelf -A}:} Εμφανίζει το section \texttt{.ARM.attributes}, όπου ο compiler καταγράφει για ποιον επεξεργαστή και ποιο ABI παράχθηκε το εκτελέσιμο. Από αυτό προκύπτει ότι ο κώδικας απευθύνεται σε αρχιτεκτονική ARMv7-A με εντολές ARM και Thumb-2 και χρησιμοποιεί FPU VFPv3 και NEON. Το πεδίο \texttt{Tag\_ABI\_VFP\_args: VFP registers} δείχνει ότι τα ορίσματα κινητής υποδιαστολής περνούν σε καταχωρητές της FPU. Αυτό είναι ακριβώς το hard-float ABI που είδαμε στο header. Τα υπόλοιπα πεδία αφορούν κανόνες του ABI, όπως τη συμμόρφωση με το IEEE 754, τη στοίχιση της μνήμης και τα μεγέθη των τύπων.
+
+\medskip
+\noindent
+Συνοψίζοντας, οι εντολές επιβεβαιώνουν ότι το εκτελέσιμο φτιάχτηκε για το target μηχάνημα (Cortex-A9, ARMv7-A, VFPv3/NEON, hard-float, Linux). Είναι επομένως συμβατό με το armhf Debian του QEMU.
+
+\subsection{Ερώτημα 5: Σύγκριση με τον cross-compiler της Linaro}
+
+Μεταγλωττίσαμε το ίδιο πρόγραμμα με τον pre-compiled cross-compiler της Linaro (\texttt{arm-linux-gnueabihf-gcc}) και με τα ίδια flags. Όπως φαίνεται στο Σχήμα \ref{fig:compare-sizes}, τα δύο εκτελέσιμα έχουν διαφορετικό μέγεθος: το εκτελέσιμο του crosstool-NG είναι \qty{15232}{B}, ενώ της Linaro \qty{8882}{B}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{compare_crosstool_linaro.png}
+    \caption{Μεταγλώττιση με τον compiler της Linaro και σύγκριση των δύο εκτελέσιμων}
+    \label{fig:compare-sizes}
+\end{figure}
+
+Αφού ο κώδικας και τα flags είναι ίδια, η διαφορά οφείλεται στον cross-compiler, και κυρίως στο ότι το εκτελέσιμο του crosstool-NG περιέχει πληροφορίες αποσφαλμάτωσης: το \texttt{file} το χαρακτηρίζει \texttt{with debug\_info} και το \texttt{readelf -S} δείχνει 7 debug sections, ενώ στη Linaro υπάρχει μόνο το \texttt{.debug\_frame}. Επειδή το \texttt{phods.c} μεταγλωττίστηκε χωρίς \texttt{-g}, η πληροφορία αυτή δεν προέρχεται από τον δικό μας κώδικα. Προέρχεται από τα αρχεία εκκίνησης (\texttt{crt1.o}, \texttt{crti.o} κ.ά.), τα οποία συνδέονται στατικά στο εκτελέσιμο ακόμα και σε dynamic linking, και τα οποία το crosstool-NG έχτισε με debug info ενώ η Linaro τα παρέχει χωρίς.
+
+Επιπλέον, όπως δείχνει το \texttt{size}, ο κώδικας (text) του crosstool-NG είναι μεγαλύτερος (\qty{4354}{B} έναντι \qty{3135}{B}), καθώς ο κώδικας εκκίνησης των νεότερων GCC και glibc είναι μεγαλύτερος. Τα data και bss είναι πρακτικά ίδια.
+
+\subsection{Ερώτημα 6: Εκτέλεση στο target μηχάνημα}
+
+Μεταφέραμε το \texttt{phods\_crosstool.out} στο VM με \texttt{scp} και το εκτελέσαμε. Η εκτέλεση απέτυχε με το μήνυμα (Σχήμα \ref{fig:run-vm}):
+
+\begin{lstlisting}[style=CStyle, numbers=none, language={}]
+./phods_crosstool.out: /lib/arm-linux-gnueabihf/libc.so.6: version `GLIBC_2.34' not found (required by ./phods_crosstool.out)
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{run_crosstool_vm.png}
+        \caption{Εκτέλεση και \texttt{ldd} στο VM}
+        \label{fig:run-vm}
+    \end{subfigure}
+
+    \vspace{0.3cm}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{objdump_glibc.png}
+        \caption{Μεταφορά στο VM και εκδόσεις συμβόλων με \texttt{objdump -T}}
+        \label{fig:objdump-glibc}
+    \end{subfigure}
+    \caption{Εκτέλεση του εκτελέσιμου του crosstool-NG στο target μηχάνημα}
+    \label{fig:q6}
+\end{figure}
+
+\paragraph{Ποια libc φορτώνεται:} Το \texttt{ldd} δείχνει ότι, όπως εξηγήσαμε στο Ερώτημα 3, φορτώνεται η libc του VM (\texttt{/lib/arm-linux-gnueabihf/libc.so.6}, δηλαδή η EGLIBC 2.13) μέσω του dynamic linker \texttt{/lib/ld-linux-armhf.so.3}, και όχι η glibc 2.44 του crosstool-NG.
+
+\paragraph{Εξήγηση του σφάλματος:} Στη glibc κάθε συνάρτηση συνοδεύεται από μια έκδοση, και το εκτελέσιμο καταγράφει σε ποια έκδοση χρειάζεται την καθεμία. Με το \texttt{objdump -T} (Σχήμα \ref{fig:objdump-glibc}) βλέπουμε ότι οι περισσότερες συναρτήσεις (\texttt{printf}, \texttt{fopen}, \texttt{gettimeofday} κ.λπ.) απαιτούν την έκδοση \texttt{GLIBC\_2.4}, η οποία υπάρχει στην EGLIBC 2.13 του VM. Η \texttt{\_\_libc\_start\_main} όμως, ο κώδικας εκκίνησης που καλεί τη \texttt{main}, απαιτεί την έκδοση \texttt{GLIBC\_2.34}. Η έκδοση αυτή δεν υπάρχει στο VM, γι' αυτό ο dynamic linker τερματίζει με το παραπάνω μήνυμα και το πρόγραμμα δεν ξεκινά καθόλου.
+
+Το σφάλμα εμφανίζεται παρόλο που στο βήμα 9 επιλέξαμε την ίδια βιβλιοθήκη C με το target. Η επιλογή αυτή εξασφαλίζει ότι το εκτελέσιμο αναζητά τη σωστή βιβλιοθήκη και τον σωστό loader, όχι όμως ότι η έκδοσή τους είναι συμβατή. Την έκδοση την αφήσαμε στην προεπιλογή (2.44), η οποία είναι πολύ νεότερη από αυτή του VM.
+
+\paragraph{Υπό ποιες προϋποθέσεις μπορεί να εκτελεστεί:} Ένα πρόγραμμα που μεταγλωττίστηκε με διαφορετική έκδοση της libc μπορεί να εκτελεστεί όταν η libc του target είναι η ίδια υλοποίηση, με το ίδιο ABI, και η έκδοσή της είναι ίδια ή νεότερη από τη μεγαλύτερη έκδοση που ζητά το εκτελέσιμο. Στη δική μας περίπτωση θα χρειαζόταν glibc τουλάχιστον 2.34 στο VM. Εναλλακτικά, θα μπορούσαμε να επιλέξουμε στο βήμα 9 έκδοση της glibc παλαιότερη από την 2.34, ή να συνδέσουμε τη libc στατικά, όπως στο Ερώτημα 7.
+
+\subsection{Ερώτημα 7: Static linking και strip}
+
+Μεταγλωττίσαμε ξανά τον κώδικα και με τους δύο compilers, προσθέτοντας το flag \texttt{-static}. Στη συνέχεια δημιουργήσαμε αντίγραφα των δύο εκτελέσιμων και εφαρμόσαμε σε αυτά το \texttt{strip} του αντίστοιχου toolchain (Σχήμα \ref{fig:static-strip}, Πίνακας \ref{tab:static-strip}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{static_strip.png}
+    \caption{Μεταγλώττιση με \texttt{-static}, σύγκριση των εκτελέσιμων και εφαρμογή του \texttt{strip}}
+    \label{fig:static-strip}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Εκτελέσιμο} & \textbf{crosstool-NG} & \textbf{Linaro} \\
+        \midrule
+        dynamic (Ερωτήματα 4, 5) & \qty{15232}{B} & \qty{8882}{B} \\
+        static & \qty{2694708}{B} & \qty{508771}{B} \\
+        static + strip & \qty{447380}{B} & \qty{383160}{B} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Μεγέθη αρχείων (\texttt{ls -l}) των εκτελέσιμων}
+    \label{tab:static-strip}
+\end{table}
+
+\paragraph{Static έναντι dynamic:} Τα static εκτελέσιμα είναι πολύ μεγαλύτερα από τα dynamic, γιατί με το \texttt{-static} ο κώδικας της libc που χρειάζεται το πρόγραμμα περιέχεται μέσα στο αρχείο. Γι' αυτό το \texttt{file} τα χαρακτηρίζει statically linked και δεν αναφέρει πλέον interpreter, όπως στο Ερώτημα 4.
+
+\paragraph{Διαφορά μεταξύ των δύο static εκτελέσιμων:} Το εκτελέσιμο του crosstool-NG είναι πολύ μεγαλύτερο από αυτό της Linaro, ενώ το \texttt{size} δείχνει ότι το περιεχόμενο που φορτώνεται στη μνήμη διαφέρει πολύ λιγότερο (dec: \qty{456296}{B} έναντι \qty{385618}{B}). Η αιτία είναι η ίδια με το Ερώτημα 5: η libc του crosstool-NG έχει χτιστεί με debug info. Το \texttt{file} χαρακτηρίζει ξανά μόνο αυτό το εκτελέσιμο \texttt{with debug\_info}, και το \texttt{readelf -S} δείχνει 9 debug sections έναντι μόνο του \texttt{.debug\_frame} στη Linaro. Εδώ όμως η διαφορά είναι πολύ μεγαλύτερη. Στο dynamic εκτελέσιμο περιλαμβάνονταν μόνο τα αρχεία εκκίνησης, ενώ με το static linking ενσωματώνεται όλος ο κώδικας της libc που χρειάζεται το πρόγραμμα, μαζί με την debug info του.
+
+\paragraph{Μετά το strip:} Το \texttt{file} χαρακτηρίζει πλέον και τα δύο εκτελέσιμα stripped, χωρίς debug info, και η διαφορά τους μειώνεται σημαντικά (Πίνακας \ref{tab:static-strip}). Αυτή που απομένει αντιστοιχεί στο περιεχόμενο που φορτώνεται στη μνήμη. Σύμφωνα με το \texttt{size}, το crosstool-NG έχει μεγαλύτερο text (\qty{433488}{B} έναντι \qty{377230}{B}), data (\qty{11864}{B} έναντι \qty{3952}{B}) και bss (\qty{10944}{B} έναντι \qty{4436}{B}), καθώς η νεότερη glibc που ενσωματώνει είναι μεγαλύτερη.
+
+\subsection{Ερώτημα 8: Τροποποιημένη glibc}
+
+\paragraph{A. Εκτέλεση στο host:} Το \texttt{my\_foo.out} δεν θα εκτελεστεί. Ο cross-compiler παράγει εκτελέσιμο για ARM, ενώ το host είναι x86\_64. Ο επεξεργαστής του host δεν μπορεί να εκτελέσει εντολές ARM, οπότε το σύστημα θα απορρίψει το αρχείο με μήνυμα της μορφής \texttt{cannot execute binary file: Exec format error} (Ερώτημα 2). Η εκτέλεση αποτυγχάνει πριν τεθεί καν το ζήτημα της \texttt{mlab\_foo()}.
+
+\paragraph{B. Εκτέλεση στο target:} Η αρχιτεκτονική ταιριάζει, αλλά το πρόγραμμα θα αποτύχει. Είναι dynamically linked, άρα ο dynamic linker του VM θα αναζητήσει τις συναρτήσεις της libc στη \texttt{libc.so.6} του συστήματος (EGLIBC 2.13). Η \texttt{mlab\_foo()} υπάρχει μόνο στην τροποποιημένη glibc του cross-compiler και όχι στη libc του VM, οπότε η εκτέλεση θα αποτύχει, είτε κατά τη φόρτωση (\texttt{version ... not found}) είτε τη στιγμή που καλείται η συνάρτηση (\texttt{undefined symbol: mlab\_foo}). Στη δική μας περίπτωση η εκτέλεση θα αποτύγχανε ούτως ή άλλως λόγω του \texttt{GLIBC\_2.34}, όπως στο Ερώτημα 6, αφού ο cross-compiler χρησιμοποιεί glibc 2.44.
+
+\paragraph{C. Εκτέλεση στο target με \texttt{-static}:} Το πρόγραμμα θα εκτελεστεί κανονικά. Με static linking ο κώδικας της libc που χρειάζεται το πρόγραμμα, μαζί με την \texttt{mlab\_foo()}, περιέχεται μέσα στο εκτελέσιμο, οπότε δεν χρειάζεται τη libc του VM (Ερώτημα 7). Αρκεί να ταιριάζουν η αρχιτεκτονική και ο πυρήνας. Το static εκτελέσιμο του crosstool-NG απαιτεί GNU/Linux 3.2.0 ή νεότερο, όπως έδειξε το \texttt{file} στο Ερώτημα 7, και αυτή είναι η έκδοση του πυρήνα του VM.
+
+\section{Cross-compiling του πυρήνα του Linux}
+% Άσκηση 2
+
+\subsection{Προβλήματα κατά το χτίσιμο του πυρήνα}
+
+Για τη μεταγλώττιση του πυρήνα χρησιμοποιήσαμε τον cross-compiler της Linaro. Τα περισσότερα προβλήματα οφείλονταν στο ότι το Debian Wheezy του VM είναι πολύ παλιό σε σχέση με το Ubuntu του host.
+
+\begin{itemize}
+\item \textbf{Τα αποθετήρια του Wheezy δεν λειτουργούν:} Το \texttt{apt-get update} στο VM αποτύγχανε, γιατί τα αποθετήρια του Wheezy έχουν καταργηθεί. Χρησιμοποιήσαμε το \texttt{sources.list} της άσκησης, που δείχνει στο αρχείο παλιών εκδόσεων του Debian, και από εκεί κατεβάσαμε το \texttt{linux-source-3.16}.
+\item \textbf{Η εγκατάσταση με το apt σταματούσε:} Το \texttt{apt-get install} τερματιζόταν με το μήνυμα \texttt{Abort.} μόλις απαντούσαμε \texttt{y}. Το λύσαμε προσθέτοντας στην εντολή τις επιλογές \texttt{-y --force-yes}, ώστε η εγκατάσταση να γίνεται χωρίς ερώτηση.
+\item \textbf{Τα πακέτα \texttt{.deb} δεν εγκαθίσταντο στο VM:} Το Ubuntu του host συμπιέζει τα πακέτα με μια νεότερη μέθοδο (zstd), την οποία το παλιό \texttt{dpkg} του VM δεν αναγνωρίζει. Ξαναφτιάξαμε τα πακέτα στο host με συμπίεση gzip και η εγκατάσταση ολοκληρώθηκε κανονικά.
+\end{itemize}
+
+\subsection{Βήματα για τη μεταγλώττιση του πυρήνα με το system call}
+
+\begin{enumerate}
+\item Κάναμε τις αλλαγές του Ερωτήματος 2 στον πηγαίο κώδικα του πυρήνα.
+\item Χτίσαμε τον πυρήνα στο host και δημιουργήσαμε τα τρία πακέτα \texttt{.deb}:
+\begin{lstlisting}[style=CStyle, numbers=none, language={}]
+make ARCH=arm CROSS_COMPILE=~/linaro/gcc-linaro-arm-linux-gnueabihf-4.8-2014.04_linux/bin/arm-linux-gnueabihf- -j$(nproc) deb-pkg
+\end{lstlisting}
+\item Ξαναφτιάξαμε τα πακέτα με συμπίεση gzip, ώστε να μπορεί να τα εγκαταστήσει το VM.
+\item Μεταφέραμε τα πακέτα στο VM με \texttt{scp} και τα εγκαταστήσαμε με \texttt{dpkg -i}.
+\item Αντιγράψαμε τα νέα \texttt{vmlinuz-3.16.84} και \texttt{initrd.img-3.16.84} από το \texttt{/boot} του VM στο host, στον φάκελο από τον οποίο ξεκινά ο QEMU.
+\item Επανεκκινήσαμε τον QEMU δίνοντας αυτά τα δύο αρχεία στις επιλογές \texttt{-kernel} και \texttt{-initrd}.
+\end{enumerate}
+
+\subsection{Ερώτημα 1: Ο νέος πυρήνας}
+
+Πριν από την εγκατάσταση, το VM ξεκινούσε με τον πυρήνα \texttt{3.2.0-4-vexpress}, τον οποίο παρέχει το Debian μαζί με το image του Wheezy. Στο Σχήμα \ref{fig:uname-old} φαίνονται το \texttt{uname -a} και τα περιεχόμενα του \texttt{/boot} εκείνη τη στιγμή. Στο \texttt{/boot} υπάρχουν μόνο τα αρχεία του παλιού πυρήνα (\texttt{vmlinuz}, \texttt{initrd.img}, \texttt{System.map} και \texttt{config}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{uname_boot_old_vm.png}
+    \caption{Το \texttt{uname -a} και το \texttt{/boot} στο VM πριν από την εγκατάσταση του νέου πυρήνα}
+    \label{fig:uname-old}
+\end{figure}
+
+Μετά την εγκατάσταση του νέου πυρήνα, στο \texttt{/boot} προστέθηκαν τα αντίστοιχα αρχεία με την κατάληξη \texttt{3.16.84}, ενώ τα αρχεία του παλιού πυρήνα παρέμειναν. Για αυτό το στάδιο δεν κρατήσαμε screenshot, οπότε παραθέτουμε την έξοδο των εντολών σε μορφή κειμένου:
+
+\begin{lstlisting}[style=CStyle, numbers=none, language={}]
+root@debian-armhf:~# uname -a
+Linux debian-armhf 3.16.84 #2 SMP Fri Nov 27 13:44:34 EET 2026 armv7l GNU/Linux
+root@debian-armhf:~# ls -l /boot
+total 11391
+-rw-r--r-- 1 root root   94328 Nov 27 11:45 config-3.16.84
+-rw-r--r-- 1 root root   79169 Sep 20  2013 config-3.2.0-4-vexpress
+lrwxrwxrwx 1 root root      27 Dec 16  2013 initrd.img -> initrd.img-3.2.0-4-vexpress
+-rw-r--r-- 1 root root 2221262 Nov 27 11:59 initrd.img-3.16.84
+-rw-r--r-- 1 root root 2141175 Nov 27 11:14 initrd.img-3.2.0-4-vexpress
+drwxr-xr-x 2 root root   12288 Dec 16  2013 lost+found
+-rw-r--r-- 1 root root 1403016 Nov 27 11:45 System.map-3.16.84
+-rw-r--r-- 1 root root 1126250 Sep 20  2013 System.map-3.2.0-4-vexpress
+lrwxrwxrwx 1 root root      24 Dec 16  2013 vmlinuz -> vmlinuz-3.2.0-4-vexpress
+-rwxr-xr-x 1 root root 2489096 Nov 27 11:45 vmlinuz-3.16.84
+-rw-r--r-- 1 root root 2037032 Sep 20  2013 vmlinuz-3.2.0-4-vexpress
+\end{lstlisting}
+
+Το όνομα του νέου πυρήνα είναι \textbf{3.16.84}. Οι διαφορές από τον παλιό είναι:
+
+\begin{itemize}
+\item \textbf{Έκδοση:} ο πυρήνας άλλαξε από την έκδοση 3.2 στην 3.16.
+\item \textbf{Ποιος τον έχτισε:} ο παλιός πυρήνας είναι έτοιμος πυρήνας του Debian, όπως δείχνει η ένδειξη \texttt{Debian 3.2.51-1}. Ο νέος είναι αυτός που χτίσαμε εμείς, όπως φαίνεται από την ημερομηνία μεταγλώττισης (Fri Nov 27 2026). Το \texttt{\#2} είναι ο αύξων αριθμός της μεταγλώττισης στον φάκελο του πηγαίου κώδικα.
+\item \textbf{Ό,τι έμεινε ίδιο:} το όνομα του μηχανήματος (\texttt{debian-armhf}) και η αρχιτεκτονική (\texttt{armv7l}) δεν άλλαξαν, γιατί αλλάξαμε μόνο τον πυρήνα και όχι το υπόλοιπο σύστημα.
+\end{itemize}
+
+Αργότερα, μετά την προσθήκη του system call (Ερώτημα 2), ξαναχτίσαμε τον πυρήνα. Η έκδοση έμεινε 3.16.84, αλλά ο αριθμός της μεταγλώττισης έγινε \texttt{\#3} και η ημερομηνία άλλαξε (Σχήμα \ref{fig:uname}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{uname.png}
+    \caption{Το \texttt{uname -a} στο VM μετά την προσθήκη του system call}
+    \label{fig:uname}
+\end{figure}
+
+\subsection{Ερώτημα 2: Προσθήκη system call}
+
+Προσθέσαμε ένα νέο system call με όνομα \texttt{greeting}, το οποίο δέχεται ως όρισμα τον αριθμό της ομάδας και τυπώνει στο log του πυρήνα με την \texttt{printk} τη φράση του ερωτήματος μαζί με το όνομα της ομάδας (omada2). Κάθε system call έχει έναν αριθμό. Ο τελευταίος που χρησιμοποιούσε ο πυρήνας για ARM ήταν ο 385, οπότε στο δικό μας δώσαμε τον \textbf{386}.
+
+Οι αλλαγές που κάναμε στον πηγαίο κώδικα φαίνονται στον Πίνακα \ref{tab:syscall-files}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lp{7.5cm}@{}}
+        \toprule
+        \textbf{Αρχείο} & \textbf{Αλλαγή} \\
+        \midrule
+        \texttt{kernel/greeting.c} & Νέο αρχείο με την υλοποίηση του system call \\
+        \texttt{kernel/Makefile} & Προσθήκη του \texttt{greeting.o}, ώστε να μεταγλωττίζεται το νέο αρχείο \\
+        \texttt{arch/arm/kernel/calls.S} & Προσθήκη του \texttt{sys\_greeting} στη θέση 386 του πίνακα των system calls \\
+        \texttt{arch/arm/include/uapi/asm/unistd.h} & Ορισμός του \texttt{\_\_NR\_greeting} με τιμή 386 \\
+        \texttt{include/linux/syscalls.h} & Δήλωση (prototype) της \texttt{sys\_greeting} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Τα αρχεία του πυρήνα που τροποποιήθηκαν}
+    \label{tab:syscall-files}
+\end{table}
+
+Ο κώδικας του νέου αρχείου \texttt{kernel/greeting.c} είναι:
+
+\begin{lstlisting}[style=CStyle]
+#include <linux/kernel.h>
+#include <linux/syscalls.h>
+
+#define TEAM_NAME "omada2"
+
+SYSCALL_DEFINE1(greeting, int, team_no)
+{
+	printk(KERN_INFO "Greeting from kernel and team no %d (%s)\n",
+	       team_no, TEAM_NAME);
+	return 0;
+}
+\end{lstlisting}
+
+Η μακροεντολή \texttt{SYSCALL\_DEFINE1} του πυρήνα ορίζει ένα system call με ένα όρισμα και δημιουργεί τη συνάρτηση \texttt{sys\_greeting}.
+
+\subsection{Ερώτημα 3: Πρόγραμμα που χρησιμοποιεί το system call}
+
+Το πρόγραμμα καλεί το νέο system call μέσω της συνάρτησης \texttt{syscall()} της libc, δίνοντας τον αριθμό του (386) και τον αριθμό της ομάδας (2). Ο αριθμός ορίζεται και μέσα στο πρόγραμμα, γιατί τα headers της Linaro στο host δεν γνωρίζουν το νέο system call.
+
+\begin{lstlisting}[style=CStyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <unistd.h>
+#include <sys/syscall.h>
+
+#ifndef __NR_greeting
+#define __NR_greeting 386
+#endif
+
+int main(int argc, char *argv[])
+{
+	int team_no = 2;
+	long ret;
+
+	if (argc > 1)
+		team_no = atoi(argv[1]);
+
+	ret = syscall(__NR_greeting, team_no);
+	if (ret < 0) {
+		fprintf(stderr, "greeting syscall failed: %s\n", strerror(errno));
+		return 1;
+	}
+
+	printf("greeting syscall (%d) returned %ld - check dmesg\n",
+	       __NR_greeting, ret);
+	return 0;
+}
+\end{lstlisting}
+
+Το μεταγλωττίσαμε στο host με τον cross-compiler της Linaro και το εκτελέσαμε στο VM:
+
+\begin{lstlisting}[style=CStyle, numbers=none, language={}]
+arm-linux-gnueabihf-gcc -Wall -O0 -o greeting_test.out greeting_test.c
+\end{lstlisting}
+
+Όπως φαίνεται στο Σχήμα \ref{fig:syscall-vm}, το system call επέστρεψε 0 και στο log του πυρήνα (\texttt{dmesg}) εμφανίστηκε το μήνυμα \texttt{Greeting from kernel and team no 2 (omada2)}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{syscall_greeting_vm.png}
+    \caption{Εκτέλεση του προγράμματος και το μήνυμα του πυρήνα στο \texttt{dmesg}}
+    \label{fig:syscall-vm}
+\end{figure}
+
+\end{document}
