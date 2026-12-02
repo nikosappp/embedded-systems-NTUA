@@ -1,0 +1,136 @@
+02/12/2026
+q1A) done. see ../results
+
+q1B) result:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 1415509.2 us  (1382.33 us per call)
+HW total: 5622237.9 us  (5490.47 us per call)
+Speedup : 0.25x
+Correct = 1024, Score = 1.000000
+
+comment:	estimation was 5397 us - 5725 us, measured 5490.47 us is in interval
+		no speedup (0.25x)
+
+q1C) results on ../results/q1C(iteration_num)_calcDistancesHW_csynth
+Exploration Iterations (see code in ./code):
+i)	violates 100MHz timing (floating-point accumulation problem)
+ii)	timing fixed, BRAM overutilization (204%)
+iii)	fixed BRAM overutilization (VALID POINT)
+iv)	(VALID POINT)
+v)	(VALID POINT)
+vi)	(VALID POINT)
+vii)	(VALID POINT) - CHOSE THIS ONE TO RUN ON BOARD (will submit ./code/q1Cvii_calcDist)
+
+generated bitsteam for (vii), ran on board, result:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 1415546.3 us  (1382.37 us per call)
+HW total: 110534.7 us  (107.94 us per call)
+Speedup : 12.81x
+Correct = 1024, Score = 1.000000
+
+q1D) got data, do later
+
+
+q2) see explanation pdf for INT_BITS=10 and DEC_BITS=2
+CSim OK (Correct = 1024, Score = 1.000000, MaxAbsError = 0)
+CSim with INT_BITS=8 and DEC_BITS=1: Correct = 1, Score = 0.000977, MaxAbsError = 15.9531 (FAIL)
+synth report: resources DROPPED!!!
+results on board:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 1415416.1 us  (1382.24 us per call)
+HW total: 109285.7 us  (106.72 us per call)
+Speedup : 12.95x
+Correct = 1024, Score = 1.000000
+
+
+q3) -O1 results:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 417393.1 us  (407.61 us per call)
+HW total: 109240.5 us  (106.68 us per call)
+Speedup : 3.82x
+Correct = 1024, Score = 1.000000
+
+-O2 results:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 219152.5 us  (214.02 us per call)
+HW total: 109264.9 us  (106.70 us per call)
+Speedup : 2.01x
+Correct = 1024, Score = 1.000000
+
+-O3 results:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 140728.4 us  (137.43 us per call)
+HW total: 109240.2 us  (106.68 us per call)
+Speedup : 1.29x
+Correct = 1024, Score = 1.000000
+
+
+q4) clk period reduced to 7.5ns
+synth rpt in ../results/q4_clk7_5_calcDistancesHW_csynth
+couldn't load the .xsa in vitis to run on board...
