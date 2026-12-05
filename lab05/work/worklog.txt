@@ -31,6 +31,7 @@ iv)	(VALID POINT)
 v)	(VALID POINT)
 vi)	(VALID POINT)
 vii)	(VALID POINT) - CHOSE THIS ONE TO RUN ON BOARD (will submit ./code/q1Cvii_calcDist)
+viii)	NEW VALID POINT iii with vii's UNROLL
 
 generated bitsteam for (vii), ran on board, result:
 === kNN on AUP-ZU3: 1024 iterations ===
