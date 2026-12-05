@@ -1,0 +1,34 @@
+\xpg@aux {}{greek}
+\contentsline {section}{\numberline {1}Ερώτημα 1}{3}{}%
+\contentsline {subsection}{\numberline {1.1}Α. Baseline υλοποίηση χωρίς βελτιστοποιήσεις}{3}{}%
+\contentsline {subsection}{\numberline {1.2}Β. Εκτέλεση στην πλακέτα AUP-ZU3}{4}{}%
+\contentsline {subsection}{\numberline {1.3}Γ. Βελτιστοποίηση με HLS directives}{4}{}%
+\contentsline {subsubsection}{\numberline {1.3.1}Δοκιμή i: pipeline στα εσωτερικά loops}{4}{}%
+\contentsline {subsubsection}{\numberline {1.3.2}Δοκιμή ii: pipeline στο εξωτερικό loop}{5}{}%
+\contentsline {subsubsection}{\numberline {1.3.3}Δοκιμή iii: array partition και II = 4}{7}{}%
+\contentsline {subsubsection}{\numberline {1.3.4}Δοκιμές iv και v: περισσότερα banks, μικρότερο II}{8}{}%
+\contentsline {subsubsection}{\numberline {1.3.5}Δοκιμή vi: complete partition}{8}{}%
+\contentsline {subsubsection}{\numberline {1.3.6}Δοκιμή vii: unroll στη φόρτωση και στην εγγραφή}{9}{}%
+\contentsline {paragraph}{Εκτέλεση στην πλακέτα.}{9}{}%
+\contentsline {subsubsection}{\numberline {1.3.7}Δοκιμή viii: unroll στη φόρτωση με 4 banks}{10}{}%
+\contentsline {subsection}{\numberline {1.4}Δ. Ανάλυση Pareto}{12}{}%
+\contentsline {paragraph}{Pareto σημεία.}{13}{}%
+\contentsline {paragraph}{Παρατηρήσεις.}{14}{}%
+\contentsline {paragraph}{Επιλογή.}{14}{}%
+\contentsline {section}{\numberline {2}Ερώτημα 2}{14}{}%
+\contentsline {subsection}{\numberline {2.1}Θεωρητικές τιμές των INT\_BITS και DEC\_BITS}{14}{}%
+\contentsline {subsection}{\numberline {2.2}Εύρεση των βέλτιστων τιμών}{15}{}%
+\contentsline {subsection}{\numberline {2.3}Estimation}{15}{}%
+\contentsline {subsection}{\numberline {2.4}Εκτέλεση στην πλακέτα}{16}{}%
+\contentsline {subsection}{\numberline {2.5}Συμπεράσματα}{16}{}%
+\contentsline {section}{\numberline {3}Ερώτημα 3}{17}{}%
+\contentsline {subsection}{\numberline {3.1}Αποτελέσματα}{18}{}%
+\contentsline {subsection}{\numberline {3.2}Η software υλοποίηση}{18}{}%
+\contentsline {subsection}{\numberline {3.3}Ερμηνεία ανά optimization level}{19}{}%
+\contentsline {paragraph}{\texttt {-O0}.}{19}{}%
+\contentsline {paragraph}{\texttt {-O1}: λιγότερες εντολές.}{19}{}%
+\contentsline {paragraph}{\texttt {-O2}: αναδιάταξη και vectorization.}{19}{}%
+\contentsline {paragraph}{\texttt {-O3}: μετασχηματισμοί βρόχων.}{20}{}%
+\contentsline {paragraph}{Ο περιορισμός της άθροισης.}{20}{}%
+\contentsline {subsection}{\numberline {3.4}Ρολόγια εκτέλεσης}{20}{}%
+\contentsline {subsection}{\numberline {3.5}Συμπεράσματα}{21}{}%

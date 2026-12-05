@@ -1,0 +1,838 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, left=2cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{amsmath, amsfonts}
+\usepackage{graphicx}
+\usepackage{polyglossia}
+\usepackage{float}
+\setdefaultlanguage{greek}
+\setotherlanguage{english}
+\setmainfont{Palatino Linotype}
+\newfontfamily\greekfonttt{Consolas}[Scale=MatchLowercase]
+%\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{bm}
+
+% This is for code
+\usepackage{listings}
+\usepackage{xcolor} % Required for custom colors
+
+% This is for CSV
+\usepackage{csvsimple-l3}
+\usepackage{url}
+
+\usepackage{enumitem}
+\setlength{\emergencystretch}{3em}
+
+
+% Define custom colors
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Define a custom style for C code
+\lstdefinestyle{CStyle}{
+    language=C,
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\begin{document}
+
+% --- HEADER START ---
+\noindent
+\begin{minipage}[t]{\textwidth}
+    {\large \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}} \\
+    \textbf{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών} \\    
+    \textbf{Τομέας Τεχνολογίας Πληροφορικής και Υπολογιστών} \\
+    Μάθημα: "Σχεδιασμός Ενσωματωμένων Συστημάτων" \\
+    Ακαδ. Έτος: 2026-2027
+\end{minipage}
+
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{1cm}
+% --- HEADER END ---
+
+
+% --- TITLE SECTION ---
+\begin{center}
+    {\LARGE \textbf{5η Εργαστηριακή Άσκηση}} \\[0.5cm]
+    {\large Εισαγωγή στο High Level Synthesis}
+\end{center}
+\vspace{1cm}
+
+
+% --- AUTHORS SECTION ---
+\begin{center}
+	\textbf{Αποστολόπουλος Νικόλαος} \\
+	(03122614) \\
+	\textbf{Γκριμπογιάννης Χαρίλαος} \\
+	(03122002)
+\end{center}
+\vspace{1cm}
+
+% --- ABSTRACT SECTION ---
+\begin{center}
+    \textbf{\large Περίληψη}
+\end{center}
+
+\noindent
+Η εργασία αυτή εκπονήθηκε στο πλαίσιο του μαθήματος "Σχεδιασμός Ενσωματωμένων Συστημάτων" και έχει ως θέμα την εισαγωγή στο High Level Synthesis (HLS). Επιταχύνουμε σε FPGA τον υπολογισμό των ευκλείδειων αποστάσεων ενός συστήματος προτάσεων ταινιών που βασίζεται στον αλγόριθμο KNN, και το εκτελούμε στην πλακέτα AUP-ZU3. Εφαρμόζουμε HLS directives και τύπους \texttt{ap\_fixed}, και συγκρίνουμε την απόδοση με την εκτέλεση σε λογισμικό στον ARM Cortex-A53.
+\pagebreak
+
+\tableofcontents
+\pagebreak
+
+
+\section{Ερώτημα 1}
+
+\subsection{Α. Baseline υλοποίηση χωρίς βελτιστοποιήσεις}
+
+Εκτελέσαμε C SYNTHESIS στον αρχικό κώδικα, χωρίς κανένα pragma βελτιστοποίησης. Στον Πίνακα~\ref{tab:q1a-summary} φαίνονται τα estimated resources, το latency και το clock της HW function. 
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Μέγεθος} & \textbf{Τιμή} \\
+        \midrule
+        Target clock & 10.00\,ns \\
+        Estimated clock & 7.30\,ns \\
+        Clock uncertainty & 2.70\,ns \\
+        \midrule
+        Latency (κύκλοι) & 539\,730 -- 572\,498 \\
+        Latency (χρόνος) & 5.397 -- 5.725\,ms \\
+        \midrule
+        BRAM\_18K & 69 / 432 (15\%) \\
+        DSP & 5 / 360 (1\%) \\
+        FF & 2\,724 / 141\,120 (1\%) \\
+        LUT & 2\,883 / 70\,560 (4\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Estimated resources, latency και clock της baseline HW function}
+    \label{tab:q1a-summary}
+\end{table}
+
+Στον Πίνακα~\ref{tab:q1a-loops} φαίνονται τα αποτελέσματα του HLS report για κάθε loop. Τα \texttt{VITIS\_LOOP\_20\_1} και \texttt{VITIS\_LOOP\_33\_2} είναι τα εσωτερικά loops των \texttt{LOAD\_DATA\_HW\_TMP} και \texttt{COMPUTE\_DISTS} αντίστοιχα. Η latency δίνεται ως εύρος επειδή το \texttt{LOAD\_DATA\_HW\_TMP} κοστίζει 98--130 κύκλους ανά επανάληψη, η διακύμανση οφείλεται στον χρόνο ανάγνωσης από τη μνήμη μέσω του m\_axi, που το εργαλείο δεν μπορεί να προβλέψει στατικά. Κανένα loop δεν είναι pipelined.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Loop} & \textbf{Επαναλήψεις} & \textbf{Κύκλοι / επανάληψη} & \textbf{Συνολικοί κύκλοι} \\
+        \midrule
+        \texttt{LOAD\_DATA\_HW\_TMP} & 1024 & 98 -- 130 & 100\,352 -- 133\,120 \\
+        \quad \texttt{VITIS\_LOOP\_20\_1} & 32 & 3 -- 4 & 96 -- 128 \\
+        \texttt{LOAD\_MOVIE\_TMP} & 32 & 2 & 64 \\
+        \texttt{COMPUTE\_DISTS} & 1024 & 426 & \textbf{436\,224} \\
+        \quad \texttt{VITIS\_LOOP\_33\_2} & 32 & 13 & 416 \\
+        \texttt{WRITE\_DISTS} & 1024 & 3 & 3\,072 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Latency ανά loop της baseline υλοποίησης}
+    \label{tab:q1a-loops}
+\end{table}
+
+Το loop που απαιτεί τους περισσότερους κύκλους είναι το \texttt{COMPUTE\_DISTS}, με 436\,224 κύκλους, δηλαδή το 76--81\% της συνολικής latency. Ακολουθεί το \texttt{LOAD\_DATA\_HW\_TMP} με 19--23\%, ενώ τα \texttt{LOAD\_MOVIE\_TMP} και \texttt{WRITE\_DISTS} μαζί αντιστοιχούν σε λιγότερο από 1\%.
+
+Το \texttt{COMPUTE\_DISTS} είναι το πιο αργό επειδή, χωρίς pipeline, κάθε επανάληψη ξεκινά μόνο όταν τελειώσει η προηγούμενη. Το εσωτερικό loop απαιτεί 13 κύκλους ανά επανάληψη, που αντιστοιχούν στην ανάγνωση από BRAM, την αφαίρεση, τον πολλαπλασιασμό και την πρόσθεση σε float. Ο υπολογισμός μίας απόστασης κοστίζει έτσι $32 \times 13 = 416$ κύκλους, και η επανάληψη του εξωτερικού loop 426 κύκλους συνολικά. Οι υπόλοιποι 10 κύκλοι αντιστοιχούν πιθανότατα στην \texttt{sqrt} και στο υπόλοιπο της επανάληψης. Επαναλαμβάνεται 1024 φορές, μία για κάθε ταινία.
+
+\subsection{Β. Εκτέλεση στην πλακέτα AUP-ZU3}
+
+Δημιουργήσαμε το bitstream, προγραμματίσαμε την πλακέτα μέσω JTAG και εκτελέσαμε την εφαρμογή (host με βελτιστοποίηση \texttt{-O0}). Το αποτέλεσμα φαίνεται στο Σχήμα~\ref{fig:q1b-board}. Η εφαρμογή επιστρέφει σωστά αποτελέσματα (\texttt{Correct = 1024}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{q1B result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα για την baseline υλοποίηση}
+    \label{fig:q1b-board}
+\end{figure}
+
+Η εφαρμογή τυπώνει χρόνο και όχι κύκλους. Με το PL ρολόι στα 100\,MHz (10\,ns ανά κύκλο), ο χρόνος των 5490.47\,$\mu$s ανά κλήση αντιστοιχεί σε $5490.47\,\mu\text{s} / 10\,\text{ns} = 549\,047$ κύκλους. Ο Πίνακας~\ref{tab:q1b-compare} συγκρίνει τη μέτρηση με το estimation του Ερωτήματος 1Α.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Κύκλοι} & \textbf{Χρόνος} \\
+        \midrule
+        Estimation (C SYNTHESIS) & 539\,730 -- 572\,498 & 5.397 -- 5.725\,ms \\
+        Μέτρηση στην πλακέτα (HW) & 549\,047 & 5.490\,ms \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση estimation και μέτρησης στην πλακέτα (ανά κλήση)}
+    \label{tab:q1b-compare}
+\end{table}
+
+Η μέτρηση βρίσκεται μέσα στο εύρος του estimation, άρα συμφωνεί με αυτό.
+
+\bigskip
+
+Όσον αφορά το speedup, ο ARM χρειάζεται 1382.33\,$\mu$s ανά κλήση και το hardware 5490.47\,$\mu$s, άρα η επιτάχυνση είναι $0.25$. Το hardware είναι περίπου 4 φορές πιο αργό από τον ARM, πράγμα αναμενόμενο. Η baseline υλοποίηση εκτελείται εντελώς σειριακά, όπως φάνηκε στο Ερώτημα 1Α, και δεν εκμεταλλεύεται καμία παραλληλία. Επιπλέον, ο ARM τρέχει σε ρολόι πάνω από 1\,GHz, δηλαδή περισσότερο από 10 φορές ταχύτερο από τα 100\,MHz του PL.
+
+\subsection{Γ. Βελτιστοποίηση με HLS directives}
+
+\subsubsection{Δοκιμή i: pipeline στα εσωτερικά loops}
+
+Στην πρώτη δοκιμή προσθέσαμε το directive \texttt{PIPELINE II=1} στα εσωτερικά loops (ως προς \texttt{j}) των \texttt{LOAD\_DATA\_HW\_TMP} και \texttt{COMPUTE\_DISTS}, καθώς και στα \texttt{LOAD\_MOVIE\_TMP} και \texttt{WRITE\_DISTS}. Ενδεικτικά, το \texttt{COMPUTE\_DISTS} έγινε:
+
+\begin{lstlisting}[style=CStyle]
+COMPUTE_DISTS:
+	for (int i = 0; i < MOVIES_NUM; i++) {
+		float sum = 0.0, diff = 0.0;
+		for (int j = 0; j < USERS_NUM; j++){
+        #pragma HLS PIPELINE II=1
+			diff = data_hw_tmp[i][j] - movie_tmp[j];
+			sum += diff * diff;
+		}
+		dists_hw_tmp[i] = sqrt(sum);
+	}
+\end{lstlisting}
+
+Στον Πίνακα~\ref{tab:q1ci-summary} φαίνονται τα αποτελέσματα του C SYNTHESIS σε σύγκριση με το baseline, και στον Πίνακα~\ref{tab:q1ci-loops} η latency ανά loop.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Baseline} & \textbf{Δοκιμή i} \\
+        \midrule
+        Target clock & 10.00\,ns & 10.00\,ns \\
+        Estimated clock & 7.30\,ns & \textbf{26.18\,ns} \\
+        \midrule
+        Latency (κύκλοι) & 539\,730 -- 572\,498 & 66\,639 \\
+        \midrule
+        BRAM\_18K & 69 (15\%) & 69 (15\%) \\
+        DSP & 5 (1\%) & 7 (1\%) \\
+        FF & 2\,724 (1\%) & 2\,803 (1\%) \\
+        LUT & 2\,883 (4\%) & 3\,596 (5\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τη Δοκιμή i}
+    \label{tab:q1ci-summary}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Loop} & \textbf{Baseline (κύκλοι)} & \textbf{Δοκιμή i (κύκλοι)} \\
+        \midrule
+        \texttt{LOAD\_DATA\_HW\_TMP} & 100\,352 -- 133\,120 & 32\,771 \\
+        \texttt{LOAD\_MOVIE\_TMP} & 64 & 34 \\
+        \texttt{COMPUTE\_DISTS} & 436\,224 & 32\,785 \\
+        \texttt{WRITE\_DISTS} & 3\,072 & 1\,027 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Latency ανά loop για τη Δοκιμή i}
+    \label{tab:q1ci-loops}
+\end{table}
+
+Οι κύκλοι μειώθηκαν περίπου 8 φορές και, όπως προκύπτει από το μέτρημά τους, όλα τα loops είναι πλέον pipelined με II = 1. Για παράδειγμα, το \texttt{COMPUTE\_DISTS} εκτελεί $1024 \times 32 = 32\,768$ επαναλήψεις σε 32\,785 κύκλους, δηλαδή μία επανάληψη ανά κύκλο συν το βάθος του pipeline. Το \texttt{LOAD\_DATA\_HW\_TMP} και το \texttt{COMPUTE\_DISTS} απαιτούν πλέον περίπου τον ίδιο αριθμό κύκλων.
+
+Το πρόβλημα είναι το ρολόι: το estimated clock βγήκε 26.18\,ns, πολύ πάνω από τον στόχο των 10\,ns, οπότε το timing δεν ικανοποιείται. Πιθανή αιτία είναι η πράξη \texttt{sum += diff * diff}, που χρειάζεται το αποτέλεσμα της προηγούμενης επανάληψης. Με II = 1 η πρόσθεση float πρέπει να ολοκληρώνεται σε έναν κύκλο, ενώ στα 10\,ns απαιτεί περισσότερους. Το design δεν είναι επομένως έγκυρο στα 100\,MHz και δεν το δοκιμάσαμε στην πλακέτα.
+
+\subsubsection{Δοκιμή ii: pipeline στο εξωτερικό loop}
+
+Στη δεύτερη δοκιμή μεταφέραμε το \texttt{PIPELINE II=1} του \texttt{COMPUTE\_DISTS} από το εσωτερικό loop (\texttt{j}) στο εξωτερικό (\texttt{i}). Το εσωτερικό loop ξετυλίγεται τότε αυτόματα, και κάθε επανάληψη του pipeline αντιστοιχεί σε μία ολόκληρη ταινία. Τα υπόλοιπα loops έμειναν όπως στη Δοκιμή i.
+
+\begin{lstlisting}[style=CStyle]
+COMPUTE_DISTS:
+	for (int i = 0; i < MOVIES_NUM; i++) {
+        #pragma HLS PIPELINE II=1
+		float sum = 0.0, diff = 0.0;
+		for (int j = 0; j < USERS_NUM; j++){
+			diff = data_hw_tmp[i][j] - movie_tmp[j];
+			sum += diff * diff;
+		}
+		dists_hw_tmp[i] = sqrt(sum);
+	}
+\end{lstlisting}
+
+Στους Πίνακες~\ref{tab:q1cii-summary} και~\ref{tab:q1cii-loops} φαίνονται τα αποτελέσματα, σε σύγκριση με τη Δοκιμή i.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Δοκιμή i} & \textbf{Δοκιμή ii} \\
+        \midrule
+        Target clock & 10.00\,ns & 10.00\,ns \\
+        Estimated clock & 26.18\,ns & \textbf{7.30\,ns} \\
+        \midrule
+        Latency (κύκλοι) & 66\,639 & 36\,064 \\
+        \midrule
+        BRAM\_18K & 69 (15\%) & \textbf{882 (204\%)} \\
+        DSP & 7 (1\%) & 112 (31\%) \\
+        FF & 2\,803 (1\%) & 18\,614 (13\%) \\
+        LUT & 3\,596 (5\%) & 15\,609 (22\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τη Δοκιμή ii}
+    \label{tab:q1cii-summary}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Loop} & \textbf{Δοκιμή i (κύκλοι)} & \textbf{Δοκιμή ii (κύκλοι)} \\
+        \midrule
+        \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 32\,771 \\
+        \texttt{LOAD\_MOVIE\_TMP} & 34 & 34 \\
+        \texttt{COMPUTE\_DISTS} & 32\,785 & 2\,194 \\
+        \texttt{WRITE\_DISTS} & 1\,027 & 1\,027 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Latency ανά loop για τη Δοκιμή ii}
+    \label{tab:q1cii-loops}
+\end{table}
+
+Το timing διορθώθηκε και το estimated clock έπεσε στα 7.30\,ns. Η εξάρτηση στο \texttt{sum} παραμένει, αλλά βρίσκεται πλέον μέσα στην ίδια επανάληψη του pipeline, δηλαδή μέσα σε μία ταινία. Οι διαφορετικές ταινίες δεν εξαρτώνται μεταξύ τους, οπότε η αλυσίδα των προσθέσεων απλώνεται σε πολλούς κύκλους χωρίς να μεγαλώνει η περίοδος του ρολογιού.
+
+Το \texttt{COMPUTE\_DISTS} έπεσε στους 2\,194 κύκλους, που όπως προκύπτει από τους κύκλους, αντιστοιχοεί περίπου σε II = 2 ($2 \times 1024 + 146$) και όχι στο II = 1 που ζητήσαμε. Η συνολική latency καθορίζεται πλέον από το \texttt{LOAD\_DATA\_HW\_TMP}, που αντιστοιχεί στο 91\% των κύκλων.
+
+Το πρόβλημα αυτής της δοκιμής είναι οι πόροι. Για να διαβάζονται 32 στοιχεία του \texttt{data\_hw\_tmp} σε κάθε επανάληψη, απαιτούνται πολλαπλά αντίγραφα του πίνακα, με αποτέλεσμα να χρειάζονται 882 BRAM, δηλαδή το 204\% των 432 διαθέσιμων. Το design δεν χωράει στο FPGA και επομένως δεν είναι έγκυρο.
+
+\subsubsection{Δοκιμή iii: array partition και II = 4}
+
+Στην τρίτη δοκιμή χωρίσαμε τα \texttt{data\_hw\_tmp} (\texttt{dim=2}) και \texttt{movie\_tmp} (\texttt{dim=1}) σε 4 banks με κυκλική κατανομή, δηλαδή το στοιχείο \texttt{j} πηγαίνει στο bank \texttt{j mod 4}. Τα banks δίνουν 8 αναγνώσεις ανά κύκλο, άρα μια ταινία χρειάζεται $32 / 8 = 4$ κύκλους και ορίσαμε $\text{II} = 4$.
+
+\begin{lstlisting}[style=CStyle]
+	float data_hw_tmp[MOVIES_NUM][USERS_NUM];
+#pragma HLS ARRAY_PARTITION variable=data_hw_tmp type=cyclic factor=4 dim=2
+
+	float movie_tmp[USERS_NUM];
+#pragma HLS ARRAY_PARTITION variable=movie_tmp type=cyclic factor=4 dim=1
+
+	...
+COMPUTE_DISTS:
+	for (int i = 0; i < MOVIES_NUM; i++) {
+#pragma HLS PIPELINE II=4
+		...
+	}
+\end{lstlisting}
+
+Στους Πίνακες~\ref{tab:q1ciii-summary} και~\ref{tab:q1ciii-loops} φαίνονται τα αποτελέσματα, σε σύγκριση με τη Δοκιμή ii.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Δοκιμή ii} & \textbf{Δοκιμή iii} \\
+        \midrule
+        Target clock & 10.00\,ns & 10.00\,ns \\
+        Estimated clock & 7.30\,ns & 7.30\,ns \\
+        \midrule
+        Latency (κύκλοι) & 36\,064 & 38\,100 \\
+        \midrule
+        BRAM\_18K & 882 (204\%) & \textbf{74 (17\%)} \\
+        DSP & 112 (31\%) & 56 (15\%) \\
+        FF & 18\,614 (13\%) & 14\,114 (10\%) \\
+        LUT & 15\,609 (22\%) & 10\,773 (15\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τη Δοκιμή iii}
+    \label{tab:q1ciii-summary}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Loop} & \textbf{Δοκιμή ii (κύκλοι)} & \textbf{Δοκιμή iii (κύκλοι)} \\
+        \midrule
+        \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 32\,771 \\
+        \texttt{LOAD\_MOVIE\_TMP} & 34 & 34 \\
+        \texttt{COMPUTE\_DISTS} & 2\,194 & 4\,242 \\
+        \texttt{WRITE\_DISTS} & 1\,027 & 1\,027 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Latency ανά loop για τη Δοκιμή iii}
+    \label{tab:q1ciii-loops}
+\end{table}
+
+Οι BRAM περιορίζονται στις 74, το \texttt{data\_hw\_tmp} αποτελείται από 4 banks με 16 BRAM το καθένα, ενώ το \texttt{movie\_tmp} υλοποιείται με λογική. Το \texttt{COMPUTE\_DISTS} χρειάζεται 4\,242 κύκλους, που αντιστοιχούν σε $\text{II} = 4$, και τα DSP μειώνονται στα 56, αφού οι μονάδες χρησιμοποιούνται εναλλάξ σε 4 κύκλους. Η συνολική latency είναι λίγο μεγαλύτερη (38\,100 αντί για 36\,064 κύκλους), αλλά το design χωράει στο FPGA.
+
+Η Δοκιμή iii είναι το πρώτο έγκυρο design, με περίπου 14 φορές λιγότερους κύκλους από το baseline ($539\,730 \to 38\,100$). Το \texttt{LOAD\_DATA\_HW\_TMP} καλύπτει πλέον το 86\% των κύκλων.
+
+\subsubsection{Δοκιμές iv και v: περισσότερα banks, μικρότερο II}
+
+Στις δοκιμές iv και v διπλασιάσαμε διαδοχικά τα banks των δύο πινάκων, και αντίστοιχα υποδιπλασιάσαμε το II του \texttt{COMPUTE\_DISTS}. Ο κώδικας δεν άλλαξε σε τίποτα άλλο. Στον Πίνακα~\ref{tab:q1civv} φαίνονται τα αποτελέσματα, με τη Δοκιμή iii ως σημείο αναφοράς.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+         & \textbf{Δοκιμή iii} & \textbf{Δοκιμή iv} & \textbf{Δοκιμή v} \\
+        \midrule
+        Banks (\texttt{factor}) & 4 & 8 & 16 \\
+        II του \texttt{COMPUTE\_DISTS} & 4 & 2 & 1 \\
+        \midrule
+        Estimated clock & 7.30\,ns & 7.30\,ns & 7.30\,ns \\
+        Latency (κύκλοι) & 38\,100 & 36\,050 & 35\,025 \\
+        \quad \texttt{COMPUTE\_DISTS} & 4\,242 & 2\,194 & 1\,170 \\
+        \quad \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 32\,771 & 32\,771 \\
+        \midrule
+        BRAM\_18K & 74 (17\%) & 74 (17\%) & 74 (17\%) \\
+        DSP & 56 (15\%) & 112 (31\%) & 224 (62\%) \\
+        FF & 14\,114 (10\%) & 19\,141 (13\%) & 27\,283 (19\%) \\
+        LUT & 10\,773 (15\%) & 16\,130 (22\%) & 22\,239 (31\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τις δοκιμές iii, iv και v}
+    \label{tab:q1civv}
+\end{table}
+
+Οι κύκλοι του \texttt{COMPUTE\_DISTS} πέφτουν ανάλογα με το II, από 4\,242 σε 2\,194 και 1\,170. Η Δοκιμή v είναι η πρώτη έγκυρη υλοποίηση στην οποία όλα τα loops είναι pipelined με II = 1.
+
+Οι BRAM μένουν σταθερές στις 74, γιατί ο διαχωρισμός μοιράζει τα ίδια δεδομένα σε περισσότερες μνήμες χωρίς να προσθέτει μνήμη. Το κόστος εμφανίζεται στις μονάδες πράξεων: τα DSP διπλασιάζονται σε κάθε βήμα και φτάνουν το 62\% του FPGA, ενώ τα LUT ανεβαίνουν από 15\% σε 31\%. Η Δοκιμή iv έχει το ίδιο II, τους ίδιους κύκλους και τα ίδια DSP με τη Δοκιμή ii, αλλά χρησιμοποιεί 74 BRAM αντί για 882.
+
+Η συνολική βελτίωση είναι μικρή: από τη Δοκιμή iii στη v η latency μειώνεται μόνο κατά 8\% ($38\,100 \to 35\,025$), παρότι τα DSP τετραπλασιάστηκαν. Το \texttt{LOAD\_DATA\_HW\_TMP} είναι σταθερά 32\,771 κύκλοι και αντιστοιχεί πλέον στο 94\% της συνολικής latency, οπότε περισσότερα banks δεν αποδίδουν άλλο.
+
+\subsubsection{Δοκιμή vi: complete partition}
+
+Στην έκτη δοκιμή χρησιμοποιήσαμε \texttt{complete} partition αντί για \texttt{cyclic factor=16}, και στους δύο πίνακες. Το II παραμένει 1. Το \texttt{data\_hw\_tmp} αποτελείται πλέον από 32 μνήμες των 1\,024 λέξεων, με 2 BRAM η καθεμία, ενώ στη Δοκιμή v ήταν 16 μνήμες των 2\,048 λέξεων, με 4 BRAM η καθεμία.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Δοκιμή v} & \textbf{Δοκιμή vi} \\
+        \midrule
+        Partition & cyclic, \texttt{factor=16} & \texttt{complete} \\
+        II του \texttt{COMPUTE\_DISTS} & 1 & 1 \\
+        \midrule
+        Estimated clock & 7.30\,ns & 7.30\,ns \\
+        Latency (κύκλοι) & 35\,025 & 35\,025 \\
+        \quad \texttt{COMPUTE\_DISTS} & 1\,170 & 1\,170 \\
+        \quad \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 32\,771 \\
+        \midrule
+        BRAM\_18K & 74 (17\%) & 74 (17\%) \\
+        DSP & 224 (62\%) & 224 (62\%) \\
+        FF & 27\,283 (19\%) & 27\,127 (19\%) \\
+        LUT & 22\,239 (31\%) & 22\,055 (31\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τις δοκιμές v και vi}
+    \label{tab:q1cvi}
+\end{table}
+
+Τα αποτελέσματα είναι σχεδόν ίδια: μόνο τα FF και τα LUT μειώνονται ελαφρώς. Η \texttt{complete} partition δεν βελτιώνει τους κύκλους, αφού τα 16 banks της Δοκιμής v καλύπτουν ήδη τις αναγνώσεις μιας ταινίας.
+
+\subsubsection{Δοκιμή vii: unroll στη φόρτωση και στην εγγραφή}
+
+Στη Δοκιμή vi το \texttt{LOAD\_DATA\_HW\_TMP} απαιτεί 32\,771 κύκλους, δηλαδή σχεδόν όλη τη latency των 35\,025 κύκλων. Στη Δοκιμή vii προσθέσαμε \texttt{UNROLL factor=4} στο \texttt{LOAD\_DATA\_HW\_TMP} και στο \texttt{WRITE\_DISTS}, ώστε να μεταφέρονται 4 στοιχεία ανά κύκλο. Ο αριθμός 4 αντιστοιχεί στα 128 bit του \texttt{max\_widen\_bitwidth} των m\_axi interfaces, δηλαδή σε 4 float των 32 bit. Επιπλέον, το \texttt{dists\_hw\_tmp} πήρε \texttt{cyclic factor=4}, και το \texttt{LOAD\_MOVIE\_TMP} έγινε πλήρες \texttt{UNROLL}.
+
+Το \texttt{LOAD\_DATA\_HW\_TMP} κάνει πλέον 32/4 = 8 επαναλήψεις ανά ταινία, δηλαδή $1024 \times 8 = 8\,192$ κύκλους, και το report δίνει 8\,195. Ο Πίνακας~\ref{tab:q1cvii} συγκρίνει τις δοκιμές vi και vii.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Δοκιμή vi} & \textbf{Δοκιμή vii} \\
+        \midrule
+        Estimated clock & 7.30\,ns & 7.30\,ns \\
+        Latency (κύκλοι) & 35\,025 & 9\,646 \\
+        \quad \texttt{COMPUTE\_DISTS} & 1\,170 & 1\,170 \\
+        \quad \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 8\,195 \\
+        \midrule
+        BRAM\_18K & 74 (17\%) & 76 (17\%) \\
+        DSP & 224 (62\%) & 224 (62\%) \\
+        FF & 27\,127 (19\%) & 26\,576 (18\%) \\
+        LUT & 22\,055 (31\%) & 21\,707 (30\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τις δοκιμές vi και vii}
+    \label{tab:q1cvii}
+\end{table}
+
+Η latency μειώνεται από 35\,025 σε 9\,646 κύκλους, ενώ το \texttt{COMPUTE\_DISTS} μένει στους 1\,170. Το \texttt{WRITE\_DISTS} εμφανίζεται πλέον ως ξεχωριστό module με 259 κύκλους. Η χρήση των πόρων μένει σχεδόν ίδια, με το BRAM να αυξάνεται μόνο κατά 2 blocks. Η Δοκιμή vii είναι έγκυρη και τη χρησιμοποιήσαμε για εκτέλεση στην πλακέτα.
+
+\paragraph{Εκτέλεση στην πλακέτα.} Δημιουργήσαμε το bitstream και εκτελέσαμε την εφαρμογή. Το αποτέλεσμα φαίνεται στο Σχήμα~\ref{fig:q1c-board}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{q1C result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα για τη Δοκιμή vii}
+    \label{fig:q1c-board}
+\end{figure}
+
+Ο χρόνος των 107.94\,$\mu$s ανά κλήση αντιστοιχεί σε 10\,794 κύκλους στα 100\,MHz. Ο Πίνακας~\ref{tab:q1cvii-compare} τον συγκρίνει με το estimation και με την baseline υλοποίηση.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+         & \textbf{Κύκλοι} & \textbf{Χρόνος (HW)} & \textbf{Speedup έναντι SW} \\
+        \midrule
+        Baseline (μέτρηση) & 549\,047 & 5\,490.47\,$\mu$s & 0.25$\times$ \\
+        Δοκιμή vii (estimation) & 9\,646 & 96.46\,$\mu$s & --- \\
+        Δοκιμή vii (μέτρηση) & 10\,794 & 107.94\,$\mu$s & 12.81$\times$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση της Δοκιμής vii με το estimation και με την baseline υλοποίηση}
+    \label{tab:q1cvii-compare}
+\end{table}
+
+Η μέτρηση (107.94\,$\mu$s) είναι μεγαλύτερη από το estimation (96.46\,$\mu$s) κατά 11.48\,$\mu$s. Σε σχέση με την baseline, ο χρόνος στο hardware μειώνεται από 5\,490.47\,$\mu$s σε 107.94\,$\mu$s, δηλαδή περίπου 50.9 φορές. Το speedup έναντι της software υλοποίησης (1382.37\,$\mu$s) ανεβαίνει από 0.25$\times$ σε 12.81$\times$, δηλαδή το hardware είναι πλέον ταχύτερο από το software.
+
+\subsubsection{Δοκιμή viii: unroll στη φόρτωση με 4 banks}
+
+Από τις δοκιμές iii--v είδαμε ότι η Δοκιμή iii είναι μόνο 8\% πιο αργή από τη v (38\,100 έναντι 35\,025 κύκλων), ενώ χρησιμοποιεί 4 φορές λιγότερα DSP (56 έναντι 224) και περίπου τα μισά FF και LUT. Η διαφορά ήταν μικρή επειδή και στις δύο τον χρόνο τον καθόριζε το \texttt{LOAD\_DATA\_HW\_TMP}, και όχι ο υπολογισμός. Στη Δοκιμή vii η φόρτωση επιταχύνθηκε σχεδόν 4 φορές, οπότε θέλαμε να δούμε πώς συμπεριφέρεται το unroll της vii πάνω στη iii: αν δηλαδή μπορούμε να κρατήσουμε το μεγαλύτερο μέρος του κέρδους της vii χωρίς τα 224 DSP.
+
+Η Δοκιμή viii είναι λοιπόν η iii με τα directives φόρτωσης και εγγραφής της vii. Προσθέσαμε \texttt{UNROLL factor=4} στα \texttt{LOAD\_DATA\_HW\_TMP}, \texttt{LOAD\_MOVIE\_TMP} και \texttt{WRITE\_DISTS}, και \texttt{cyclic factor=4} στο \texttt{dists\_hw\_tmp}. Τα \texttt{data\_hw\_tmp} και \texttt{movie\_tmp} μένουν σε 4 banks και το \texttt{COMPUTE\_DISTS} σε $\text{II} = 4$, όπως στη iii. Το factor του unroll ταιριάζει με τα banks: τα 4 διαδοχικά στοιχεία που γράφονται σε κάθε κύκλο πηγαίνουν σε 4 διαφορετικά banks, οπότε η εγγραφή τους δεν συγκρούεται.
+
+\begin{lstlisting}[style=CStyle]
+	float data_hw_tmp[MOVIES_NUM][USERS_NUM];
+#pragma HLS ARRAY_PARTITION variable=data_hw_tmp type=cyclic factor=4 dim=2
+
+	float movie_tmp[USERS_NUM];
+#pragma HLS ARRAY_PARTITION variable=movie_tmp type=cyclic factor=4 dim=1
+
+	float dists_hw_tmp[MOVIES_NUM];
+#pragma HLS ARRAY_PARTITION variable=dists_hw_tmp type=cyclic factor=4 dim=1
+
+LOAD_DATA_HW_TMP:
+	for (int i = 0; i < MOVIES_NUM; i++) {
+		for (int j = 0; j < USERS_NUM; j++) {
+#pragma HLS PIPELINE II=1
+#pragma HLS UNROLL factor=4
+			data_hw_tmp[i][j] = data_hw[i * USERS_NUM + j];
+		}
+	}
+	...
+COMPUTE_DISTS:
+	for (int i = 0; i < MOVIES_NUM; i++) {
+#pragma HLS PIPELINE II=4
+		...
+	}
+\end{lstlisting}
+
+Ο Πίνακας~\ref{tab:q1cviii} συγκρίνει τη Δοκιμή viii με τις iii και vii.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+         & \textbf{Δοκιμή iii} & \textbf{Δοκιμή vii} & \textbf{Δοκιμή viii} \\
+        \midrule
+        Banks (\texttt{factor}) & 4 & \texttt{complete} & 4 \\
+        II του \texttt{COMPUTE\_DISTS} & 4 & 1 & 4 \\
+        Unroll φόρτωσης / εγγραφής & όχι & ναι & ναι \\
+        \midrule
+        Estimated clock & 7.30\,ns & 7.30\,ns & 7.30\,ns \\
+        Latency (κύκλοι) & 38\,100 & 9\,646 & 12\,732 \\
+        \quad \texttt{LOAD\_DATA\_HW\_TMP} & 32\,771 & 8\,195 & 8\,195 \\
+        \quad \texttt{COMPUTE\_DISTS} & 4\,242 & 1\,170 & 4\,242 \\
+        \quad \texttt{WRITE\_DISTS} & 1\,027 & 259 & 259 \\
+        \midrule
+        BRAM\_18K & 74 (17\%) & 76 (17\%) & 76 (17\%) \\
+        DSP & 56 (15\%) & 224 (62\%) & 56 (15\%) \\
+        FF & 14\,114 (10\%) & 26\,576 (18\%) & 14\,125 (10\%) \\
+        LUT & 10\,773 (15\%) & 21\,707 (30\%) & 10\,565 (14\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Αποτελέσματα C SYNTHESIS για τις δοκιμές iii, vii και viii}
+    \label{tab:q1cviii}
+\end{table}
+
+Το \texttt{LOAD\_DATA\_HW\_TMP} πέφτει στους 8\,195 κύκλους, όσους και στη vii, ενώ το \texttt{COMPUTE\_DISTS} μένει στους 4\,242 κύκλους της iii. Η φόρτωση δηλαδή δεν χρειάζεται περισσότερα από 4 banks για να γίνει 4 φορές γρηγορότερη, αφού το m\_axi δίνει ούτως ή άλλως 4 στοιχεία ανά κύκλο. Το \texttt{LOAD\_MOVIE\_TMP} πέφτει επίσης από 34 σε 10 κύκλους.
+
+Σε σχέση με τη iii, η latency μειώνεται περίπου 3 φορές ($38\,100 \to 12\,732$) με σχεδόν τους ίδιους πόρους: τα DSP μένουν 56, τα FF σχεδόν ίδια, τα LUT μειώνονται ελαφρώς και τα BRAM αυξάνονται κατά 2, όπως και στη vii. Σε σχέση με τη vii, η viii χρειάζεται 3\,086 κύκλους περισσότερους ($+32\%$), που προέρχονται σχεδόν όλοι από το II = 4 του \texttt{COMPUTE\_DISTS} ($4\,242 - 1\,170 = 3\,072$). Χρησιμοποιεί όμως 4 φορές λιγότερα DSP (56 έναντι 224), 47\% λιγότερα FF και 51\% λιγότερα LUT.
+
+Η κατανομή των κύκλων αλλάζει επίσης. Το \texttt{LOAD\_DATA\_HW\_TMP} αντιστοιχεί πλέον στο 64\% της latency και το \texttt{COMPUTE\_DISTS} στο 33\%, ενώ στη vii ήταν μόλις 12\%. Αφού η φόρτωση δεν είναι πια το μοναδικό bottleneck, το II του υπολογισμού ξαναμετράει, και περισσότερα banks θα έφερναν πάλι αισθητό κέρδος, με κόστος σε DSP. Η Δοκιμή viii είναι έγκυρη, και δείχνει ότι το μεγαλύτερο μέρος του κέρδους της vii οφείλεται στο unroll της φόρτωσης και όχι στον πλήρη διαχωρισμό των πινάκων.
+
+\subsection{Δ. Ανάλυση Pareto}
+
+Ο Πίνακας~\ref{tab:q1d-all} συγκεντρώνει τους πόρους και το latency όλων των designs που δοκιμάσαμε. Για το baseline χρησιμοποιούμε το μέγιστο latency του estimation (572\,498 κύκλοι).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Design} & \textbf{Κύκλοι} & \textbf{BRAM\_18K} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+        \midrule
+        Baseline (1Α) & 572\,498 & 69 & 5 & 2\,724 & 2\,883 \\
+        i & 66\,639 & 69 & 7 & 2\,803 & 3\,596 \\
+        ii & 36\,064 & 882 & 112 & 18\,614 & 15\,609 \\
+        iii & 38\,100 & 74 & 56 & 14\,114 & 10\,773 \\
+        iv & 36\,050 & 74 & 112 & 19\,141 & 16\,130 \\
+        v & 35\,025 & 74 & 224 & 27\,283 & 22\,239 \\
+        vi & 35\,025 & 74 & 224 & 27\,127 & 22\,055 \\
+        vii & 9\,646 & 76 & 224 & 26\,576 & 21\,707 \\
+        viii & 12\,732 & 76 & 56 & 14\,125 & 10\,565 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Latency και πόροι όλων των designs (C SYNTHESIS)}
+    \label{tab:q1d-all}
+\end{table}
+
+Τα i και ii δεν συμπεριλαμβάνονται στο διάγραμμα, επειδή δεν είναι υλοποιήσιμα: το i δεν πληροί το timing των 100\,MHz (26.18\,ns) και το ii απαιτεί 204\% των BRAM του FPGA. Στον άξονα BRAM, ο άξονας y δεν ξεκινά από το 0, ώστε να φαίνονται οι διαφορές.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{pareto.png}
+    \caption{Ανάλυση Pareto: πόροι (BRAM, DSP, FF, LUT) σε σχέση με το latency}
+    \label{fig:q1d-pareto}
+\end{figure}
+
+\paragraph{Pareto σημεία.} Ένα design είναι Pareto-optimal ως προς έναν πόρο όταν κανένα άλλο design δεν είναι ταυτόχρονα γρηγορότερο και φθηνότερο σε αυτόν τον πόρο. Ο Πίνακας~\ref{tab:q1d-pareto} δείχνει ποια designs βρίσκονται στην καμπύλη Pareto κάθε ανάλυσης.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Design} & \textbf{BRAM} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+        \midrule
+        Baseline & Ναι & Ναι & Ναι & Ναι \\
+        iii & Όχι & Όχι & Ναι & Όχι \\
+        iv & Όχι & Όχι & Όχι & Όχι \\
+        v & Ναι & Όχι & Όχι & Όχι \\
+        vi & Ναι & Όχι & Όχι & Όχι \\
+        vii & Ναι & Ναι & Ναι & Ναι \\
+        viii & Όχι & Ναι & Ναι & Ναι \\
+        \bottomrule
+    \end{tabular}
+    \caption{Designs που ανήκουν στην καμπύλη Pareto κάθε ανάλυσης}
+    \label{tab:q1d-pareto}
+\end{table}
+
+Τα v και vi απορρίπτονται στα DSP, FF και LUT, επειδή το vii είναι γρηγορότερο και δεν χρησιμοποιεί περισσότερους από αυτούς τους πόρους. Με τον ίδιο τρόπο, τα iii και iv απορρίπτονται στα DSP και LUT από το viii. Στα FF το iii παραμένει Pareto μόνο επειδή χρησιμοποιεί 11 FF λιγότερα από το viii (14\,114 έναντι 14\,125), διαφορά πρακτικά αμελητέα. Στα BRAM τα iii και iv απορρίπτονται επειδή τα v και vi έχουν τα ίδια BRAM (74) και λιγότερους κύκλους, και το viii επειδή το vii έχει τα ίδια BRAM (76) και λιγότερους κύκλους. Το vii είναι Pareto σε όλες τις αναλύσεις και το viii σε όλες εκτός από τα BRAM.
+
+\paragraph{Παρατηρήσεις.}
+\begin{itemize}
+    \item Όσο γρηγορότερο το design, τόσο περισσότεροι πόροι: από το Baseline στο vii οι κύκλοι μειώνονται περίπου 59 φορές, ενώ τα DSP αυξάνονται από 5 σε 224.
+    \item Από το iii στο v τα DSP τετραπλασιάζονται (56 σε 224), αλλά οι κύκλοι μειώνονται μόνο κατά 8\%, επειδή το \texttt{LOAD\_DATA\_HW\_TMP} μένει σταθερό στους 32\,771 κύκλους. Η παραλληλοποίηση του υπολογισμού δεν βοηθά όσο το bottleneck είναι η φόρτωση.
+    \item Το unroll της φόρτωσης λύνει αυτό το bottleneck χωρίς επιπλέον DSP. Στο vii εφαρμόζεται πάνω στο vi και στο viii πάνω στο iii. Στο viii οι κύκλοι μειώνονται περίπου 3 φορές σε σχέση με το iii (38\,100 σε 12\,732) με σχεδόν τους ίδιους πόρους, και γι' αυτό το viii αντικαθιστά τα iii και iv στις καμπύλες Pareto των DSP και LUT.
+    \item Στις αναλύσεις DSP, FF και LUT η καμπύλη έχει απότομο σκαλοπάτι μεταξύ viii και vii. Το vii είναι γρηγορότερο μόνο κατά 3\,086 κύκλους (το viii χρειάζεται 32\% περισσότερους), αλλά χρησιμοποιεί 4 φορές περισσότερα DSP (224 έναντι 56) και περίπου διπλάσια FF και LUT. Το viii είναι επομένως το σημείο της καμπύλης με την καλύτερη σχέση απόδοσης και πόρων.
+    \item Τα BRAM κυμαίνονται μόνο από 69 έως 76, γιατί καθορίζονται από το μέγεθος του \texttt{data\_hw\_tmp} και όχι από τα directives. Η ανάλυση BRAM δεν ξεχωρίζει ουσιαστικά τα designs.
+\end{itemize}
+
+\paragraph{Επιλογή.} Επιλέγουμε το vii. Είναι το γρηγορότερο design (9\,646 κύκλοι) και οι πόροι που χρησιμοποιεί χωράνε άνετα στο FPGA: 62\% των DSP, 30\% των LUT, 18\% των FF και 17\% των BRAM. Αν υπήρχε περιορισμός στους πόρους, η καλύτερη επιλογή θα ήταν το viii, με 12\,732 κύκλους και μόλις 56 DSP (15\%), 14\% των LUT και 10\% των FF. Το viii αντικαθιστά έτσι το iii ως οικονομική λύση, αφού είναι 3 φορές γρηγορότερο με τους ίδιους πόρους.
+
+\section{Ερώτημα 2}
+
+Στο ερώτημα αυτό αντικαθιστούμε τον τύπο \texttt{float} του datapath με τον τύπο σταθερής υποδιαστολής \texttt{DTYPE1}, που ορίζεται στο \texttt{calcDist.h}:
+
+\begin{lstlisting}[style=CStyle]
+#define INT_BITS 10
+#define DEC_BITS 2
+typedef ap_ufixed<INT_BITS + DEC_BITS, INT_BITS, AP_RND> DTYPE1;
+\end{lstlisting}
+
+Ο τύπος \texttt{DTYPE1} αντικαθιστά το \texttt{float} στα \texttt{data\_hw\_tmp}, \texttt{movie\_tmp}, \texttt{diff} και \texttt{sum}. Επειδή είναι unsigned και δεν παριστάνει αρνητικούς αριθμούς, η διαφορά υπολογίζεται πάντα ως «μεγαλύτερο μείον μικρότερο» (\texttt{a > b ? a - b : b - a}). Η \texttt{sqrt} και οι τελικές αποστάσεις μένουν \texttt{float}. Τα directives είναι ίδια με της Δοκιμής vii.
+
+\subsection{Θεωρητικές τιμές των INT\_BITS και DEC\_BITS}
+
+Οι βαθμολογίες παίρνουν τιμές από το σύνολο $\{0, 0.5, 1, \dots, 5\}$. Το εύρος και το βήμα κάθε μεγέθους του datapath δίνουν τα ελάχιστα bits που χρειάζονται:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Μέγεθος} & \textbf{Εύρος} & \textbf{Βήμα} & \textbf{Ελάχιστα bits (ακέραια / δεκαδικά)} \\
+        \midrule
+        \texttt{data\_hw\_tmp}, \texttt{movie\_tmp}, \texttt{diff} & $0 \dots 5$ & $0.5 = 2^{-1}$ & 3 / 1 \\
+        \texttt{diff * diff} & $0 \dots 25$ & $0.25 = 2^{-2}$ & 5 / 2 \\
+        \texttt{sum} (32 χρήστες) & $0 \dots 800$ & $0.25 = 2^{-2}$ & 10 / 2 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Εύρος και βήμα των μεγεθών του datapath}
+    \label{tab:q2-theory}
+\end{table}
+
+Η χειρότερη περίπτωση είναι να διαφέρουν όλες οι βαθμολογίες κατά 5, οπότε $\texttt{sum}_{\max} = 32 \times 5^2 = 800$. Ο unsigned ακέραιος με $b$ bits καλύπτει το $[0, 2^b - 1]$, άρα χρειαζόμαστε $\lceil \log_2(800 + 1) \rceil = 10$ bits ($[0, 1023]$). Ως προς το δεκαδικό μέρος, οι διαφορές είναι πολλαπλάσια του 0.5, ενώ το τετράγωνό τους είναι πολλαπλάσιο του 0.25, και αυτό χρειάζεται 2 bits. Θεωρητικά λοιπόν $\text{INT\_BITS} = 10$ και $\text{DEC\_BITS} = 2$, δηλαδή \texttt{ap\_ufixed<12, 10, AP\_RND>}: 12 bits αντί για τα 32 του \texttt{float}.
+
+\subsection{Εύρεση των βέλτιστων τιμών}
+
+Με $\text{INT\_BITS} = 10$ και $\text{DEC\_BITS} = 2$ το C simulation περνά (\texttt{Correct = 1024}, \texttt{MaxAbsError = 0}), ενώ με $\text{INT\_BITS} = 8$ και $\text{DEC\_BITS} = 1$ αποτυγχάνει (\texttt{Correct = 1}, \texttt{MaxAbsError = 15.95}). Επιλέγουμε επομένως τις τιμές που προκύπτουν και από την ανάλυση της προηγούμενης ενότητας, δηλαδή $\text{INT\_BITS} = 10$ και $\text{DEC\_BITS} = 2$.
+
+\subsection{Estimation}
+
+Ο Πίνακας~\ref{tab:q2-compare} συγκρίνει τα αποτελέσματα του C SYNTHESIS με τη βέλτιστη \texttt{float} υλοποίηση του Ερωτήματος 1 (Δοκιμή vii).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+         & \textbf{Δοκιμή vii (\texttt{float})} & \textbf{Ερώτημα 2 (\texttt{ap\_ufixed<12,10>})} \\
+        \midrule
+        Estimated clock & 7.30\,ns & 7.30\,ns \\
+        Latency (κύκλοι) & 9\,646 & 9\,521 \\
+        \quad \texttt{LOAD\_DATA\_HW\_TMP} & 8\,195 & 8\,197 \\
+        \quad \texttt{COMPUTE\_DISTS} & 1\,170 & 1\,043 \\
+        \quad \texttt{WRITE\_DISTS} & 259 & 259 \\
+        \midrule
+        BRAM\_18K & 76 (17\%) & \textbf{44 (10\%)} \\
+        DSP & 224 (62\%) & \textbf{32 (8\%)} \\
+        FF & 26\,576 (18\%) & \textbf{3\,352 (2\%)} \\
+        LUT & 21\,707 (30\%) & \textbf{10\,614 (15\%)} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση του C SYNTHESIS μεταξύ της \texttt{float} και της fixed-point υλοποίησης}
+    \label{tab:q2-compare}
+\end{table}
+
+Η latency μειώνεται ελάχιστα, από 9\,646 σε 9\,521 κύκλους ($-1.3\%$), επειδή το \texttt{LOAD\_DATA\_HW\_TMP}, που δεν εξαρτάται από τον τύπο των πράξεων, καλύπτει το 86\% των κύκλων. Το \texttt{COMPUTE\_DISTS} μειώνεται από 1\,170 σε 1\,043 κύκλους.
+
+Η μεγάλη διαφορά βρίσκεται στους πόρους, που μειώνονται σε όλες τις κατηγορίες:
+\begin{itemize}
+    \item \textbf{DSP:} από 224 σε 32 ($-86\%$). Στο report, και τα 32 DSP βρίσκονται στο \texttt{COMPUTE\_DISTS}.
+    \item \textbf{FF:} από 26\,576 σε 3\,352 ($-87\%$).
+    \item \textbf{LUT:} από 21\,707 σε 10\,614 ($-51\%$).
+    \item \textbf{BRAM:} από 76 σε 44 ($-42\%$). Κάθε στοιχείο του \texttt{data\_hw\_tmp} πιάνει πλέον 12 αντί για 32 bits, οπότε καθεμία από τις 32 μνήμες των 1\,024 λέξεων χρειάζεται 1 BRAM αντί για 2.
+\end{itemize}
+
+
+\subsection{Εκτέλεση στην πλακέτα}
+
+Δημιουργήσαμε το bitstream και εκτελέσαμε την εφαρμογή. Το αποτέλεσμα φαίνεται στο Σχήμα~\ref{fig:q2-board}. Η εφαρμογή επιστρέφει σωστά αποτελέσματα (\texttt{Correct = 1024}), και οι 10 προτάσεις ταινιών είναι ίδιες με της \texttt{float} υλοποίησης.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{q2 result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα για την fixed-point υλοποίηση}
+    \label{fig:q2-board}
+\end{figure}
+
+Ο χρόνος των 106.72\,$\mu$s ανά κλήση αντιστοιχεί σε 10\,672 κύκλους στα 100\,MHz. Ο Πίνακας~\ref{tab:q2-board} τον συγκρίνει με το estimation και με τη Δοκιμή vii.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+         & \textbf{Κύκλοι} & \textbf{Χρόνος (HW)} & \textbf{Speedup έναντι SW} \\
+        \midrule
+        Δοκιμή vii, \texttt{float} (μέτρηση) & 10\,794 & 107.94\,$\mu$s & 12.81$\times$ \\
+        Ερώτημα 2, fixed-point (estimation) & 9\,521 & 95.21\,$\mu$s & --- \\
+        Ερώτημα 2, fixed-point (μέτρηση) & 10\,672 & 106.72\,$\mu$s & 12.95$\times$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση της fixed-point υλοποίησης με το estimation και με τη Δοκιμή vii}
+    \label{tab:q2-board}
+\end{table}
+
+Η μέτρηση (106.72\,$\mu$s) είναι μεγαλύτερη από το estimation (95.21\,$\mu$s). Το speedup είναι $12.95\times$, καλύτερο από το $12.81\times$ της Δοκιμής vii.
+
+\subsection{Συμπεράσματα}
+
+Η fixed-point υλοποίηση έχει σχεδόν την ίδια ταχύτητα με τη βελτιστοποιημένη \texttt{float}, με το ίδιο αποτέλεσμα (\texttt{Correct = 1024}), αλλά με πολύ λιγότερους πόρους: 86\% λιγότερα DSP, 87\% λιγότερα FF, 51\% λιγότερα LUT και 42\% λιγότερα BRAM. Η ταχύτητα δεν βελτιώνεται σημαντικά, επειδή ο χρόνος εκτέλεσης καθορίζεται από τη φόρτωση των δεδομένων (86\% των κύκλων) και όχι από τον υπολογισμό. Το κέρδος του τύπου αφορά κυρίως το κόστος σε πόρους, που αφήνει περιθώριο για περισσότερη παραλληλία στο FPGA.
+
+\section{Ερώτημα 3}
+
+Στο ερώτημα αυτό κρατάμε τον accelerator του Ερωτήματος 2 (fixed-point, ίδιο bitstream) και αλλάζουμε μόνο το optimization level του compiler του host, από \texttt{-O0} σε \texttt{-O1}, \texttt{-O2} και \texttt{-O3}. Σε κάθε επίπεδο ξαναχτίσαμε μόνο την εφαρμογή του host και την εκτελέσαμε στην πλακέτα. Τα αποτελέσματα φαίνονται στα Σχήματα~\ref{fig:q3-o1}--\ref{fig:q3-o3}. Σε όλες τις εκτελέσεις η εφαρμογή επιστρέφει σωστά αποτελέσματα (\texttt{Correct = 1024}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{q3 O1 result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα με \texttt{-O1}}
+    \label{fig:q3-o1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{q3 O2 result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα με \texttt{-O2}}
+    \label{fig:q3-o2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{q3 O3 result.png}
+    \caption{Έξοδος της εφαρμογής στην πλακέτα με \texttt{-O3}}
+    \label{fig:q3-o3}
+\end{figure}
+
+\subsection{Αποτελέσματα}
+
+Ο Πίνακας~\ref{tab:q3-results} συγκεντρώνει τους χρόνους ανά κλήση. Η γραμμή \texttt{-O0} είναι η μέτρηση του Ερωτήματος 2.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Flag} & \textbf{SW ($\mu$s)} & \textbf{HW ($\mu$s)} & \textbf{Speedup} \\
+        \midrule
+        \texttt{-O0} & 1\,382.24 & 106.72 & 12.95$\times$ \\
+        \texttt{-O1} & 407.61 & 106.68 & 3.82$\times$ \\
+        \texttt{-O2} & 214.02 & 106.70 & 2.01$\times$ \\
+        \texttt{-O3} & 137.43 & 106.68 & 1.29$\times$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Χρόνοι ανά κλήση και speedup για κάθε optimization level του host}
+    \label{tab:q3-results}
+\end{table}
+
+Ο χρόνος του hardware μένει σταθερός (106.68--106.72\,$\mu$s), επειδή ο υπολογισμός γίνεται στο PL, του οποίου το design δεν άλλαξε. Για την εκτέλεση στο hardware ο host κάνει μόνο τη διαχείριση της cache, ορίζει τις διευθύνσεις, ξεκινά τον accelerator και περιμένει να τελειώσει, οπότε το optimization level δεν επηρεάζει μετρήσιμα τον χρόνο.
+
+Αντίθετα, ο χρόνος του software μειώνεται 10.06 φορές από το \texttt{-O0} στο \texttt{-O3} ($1\,382.24 \to 137.43\,\mu$s), με κάθε επίπεδο να δίνει μικρότερο κέρδος από το προηγούμενο. Το speedup πέφτει έτσι από 12.95$\times$ σε 1.29$\times$. Ο accelerator εξακολουθεί να κερδίζει σε όλα τα επίπεδα, αλλά στο \texttt{-O3} η διαφορά είναι μόνο 30.75\,$\mu$s ανά κλήση.
+
+\subsection{Η software υλοποίηση}
+
+Η συνάρτηση \texttt{calcDistances} του \texttt{main.cpp}, που εκτελείται στον ARM, υλοποιεί τον ίδιο βρόχο με το \texttt{COMPUTE\_DISTS} του Ερωτήματος 1Γ. Η διαφορά είναι ότι τα δεδομένα διαβάζονται κατευθείαν από τον πίνακα εισόδου, οπότε για κάθε στοιχείο γίνονται δύο αναγνώσεις, μία για την ταινία \texttt{i} και μία για την ταινία 0. Κάθε κλήση επεξεργάζεται $1024 \times 32 = 32\,768$ στοιχεία, δηλαδή έναν πίνακα 128\,KiB που διαβάζεται σειριακά.
+
+\subsection{Ερμηνεία ανά optimization level}
+
+Ο Πίνακας~\ref{tab:q3-elem} δίνει τον χρόνο του software ανά στοιχείο, δηλαδή τον χρόνο ανά κλήση διαιρεμένο με τα 32\,768 στοιχεία.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Flag} & \textbf{SW ανά στοιχείο (ns)} \\
+        \midrule
+        \texttt{-O0} & 42.18 \\
+        \texttt{-O1} & 12.44 \\
+        \texttt{-O2} & 6.53 \\
+        \texttt{-O3} & 4.19 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Χρόνος του software ανά στοιχείο}
+    \label{tab:q3-elem}
+\end{table}
+
+Για να δούμε τι αλλάζει σε κάθε επίπεδο, τρέξαμε τον compiler της εφαρμογής (GCC 15.3.0, \texttt{aarch64-xilinx-elf}, από το Vitis 2026.2) με την επιλογή \texttt{-Q --help=optimizers}, η οποία τυπώνει τις βελτιστοποιήσεις που είναι ενεργές σε κάθε επίπεδο. Στη συνέχεια παρουσιάζουμε όσες αφορούν τον βρόχο της \texttt{calcDistances}, με την περιγραφή που δίνει το manual του GCC~\cite{gccopt}, και τις συνδέουμε με τα χαρακτηριστικά του A53, όπως περιγράφονται στο Technical Reference Manual του επεξεργαστή~\cite{a53trm}. Η επιλογή αυτή δείχνει ποιες βελτιστοποιήσεις ενεργοποιεί κάθε επίπεδο, όχι ποιες εφαρμόστηκαν τελικά στον κώδικα.
+
+\paragraph{\texttt{-O0}.} Ο A53 διαθέτει in-order pipeline με συμμετρικό dual-issue για τις περισσότερες εντολές. Αυτό σημαίνει ότι οι εντολές εκτελούνται με τη σειρά του προγράμματος, έως δύο σε κάθε κύκλο, και ότι όταν μια εντολή περιμένει κάποιο αποτέλεσμα, περιμένουν μαζί της και όλες οι επόμενες. Στο \texttt{-O0} οι περισσότερες βελτιστοποιήσεις είναι απενεργοποιημένες, ώστε η μεταγλώττιση να είναι γρήγορη και ο παραγόμενος κώδικας να αντιστοιχεί άμεσα στον πηγαίο, κάτι που διευκολύνει το debugging. Απενεργοποιημένες είναι και οι δύο φάσεις αναδιάταξης εντολών (\texttt{-fschedule-insns}, \texttt{-fschedule-insns2}). Οι εντολές μένουν έτσι στη σειρά του πηγαίου κώδικα, και κάθε αναμονή για ένα load ή για ένα αποτέλεσμα float σταματά το pipeline. Ο χρόνος ανά στοιχείο είναι 42.18\,ns.
+
+\paragraph{\texttt{-O1}: λιγότερες εντολές.} Το \texttt{-O1} ενεργοποιεί 45 βελτιστοποιήσεις. Για τον βρόχο μας σημαντικές είναι κυρίως όσες μειώνουν τον αριθμό των εντολών σε κάθε επανάληψη. Το \texttt{-fmove-loop-invariants} μεταφέρει έξω από το loop υπολογισμούς που δεν αλλάζουν, όπως ενδεχομένως τη διεύθυνση της γραμμής της ταινίας 0. Το \texttt{-ftree-slsr} αντικαθιστά πολλαπλασιασμούς με φθηνότερους υπολογισμούς, όπως το \texttt{i * USERS\_NUM} στον υπολογισμό των διευθύνσεων. Τα \texttt{-fforward-propagate} και \texttt{-ftree-coalesce-vars} συγχωνεύουν εντολές και αφαιρούν περιττά αντίγραφα μεταβλητών. Επειδή ο A53 εκτελεί τις εντολές με τη σειρά, κάθε εντολή προσθέτει χρόνο, οπότε λιγότερες εντολές σημαίνουν άμεσα μικρότερο χρόνο εκτέλεσης. Ο χρόνος μειώνεται 3.39 φορές, η μεγαλύτερη μείωση από όλα τα βήματα.
+
+\paragraph{\texttt{-O2}: αναδιάταξη και vectorization.} Το \texttt{-O2} προσθέτει 53 βελτιστοποιήσεις. Η σημαντικότερη για τον A53 είναι το \texttt{-fschedule-insns2}, μια φάση αναδιάταξης εντολών που εκτελείται μετά την ανάθεση των registers. Η αναδιάταξη τοποθετεί μια εντολή πιο μακριά από εκείνη που της δίνει τα δεδομένα, ώστε στο ενδιάμεσο να εκτελούνται άλλες εντολές και η αναμονή να καλύπτεται. Μπορεί επίσης να φέρει ανεξάρτητες εντολές τη μία δίπλα στην άλλη, ώστε να εκτελούνται στον ίδιο κύκλο χάρη στο dual-issue. Σε έναν in-order πυρήνα αυτή τη δουλειά μπορεί να την κάνει μόνο ο compiler. Επιπλέον ενεργοποιείται το vectorization (\texttt{-ftree-loop-vectorize}, \texttt{-ftree-slp-vectorize}), το οποίο αξιοποιεί το Advanced SIMD και floating-point Extension (NEON) του A53, ώστε μία εντολή να εκτελεί πράξεις σε πολλά δεδομένα. Στο \texttt{-O2} χρησιμοποιείται το μοντέλο κόστους \texttt{very-cheap}, με το οποίο γίνεται vectorization μόνο σε loops που δεν χρειάζονται ελέγχους κατά την εκτέλεση. Ο χρόνος μειώνεται άλλες 1.90 φορές.
+
+\paragraph{\texttt{-O3}: μετασχηματισμοί βρόχων.} Το \texttt{-O3} προσθέτει 15 βελτιστοποιήσεις, που αφορούν κυρίως τα loops. Το \texttt{-fschedule-insns} προσθέτει τη δεύτερη φάση αναδιάταξης, πριν από την ανάθεση των registers, η οποία σύμφωνα με το manual στοχεύει στις αναμονές για αργά loads και για αποτελέσματα float. Το μοντέλο κόστους του vectorization αλλάζει σε \texttt{dynamic}, οπότε μπορούν να γίνουν vectorized και loops που χρειάζονται ελέγχους κατά την εκτέλεση. Το \texttt{-fpeel-loops} καταργεί πλήρως τα loops με μικρό, σταθερό αριθμό επαναλήψεων, κάτι που μπορεί να αφορά το εσωτερικό loop των 32 επαναλήψεων. Το \texttt{-floop-unroll-and-jam} ξετυλίγει το εξωτερικό loop και συγχωνεύει τα εσωτερικά, ενώ το \texttt{-fpredictive-commoning} επαναχρησιμοποιεί τιμές που φορτώθηκαν σε προηγούμενες επαναλήψεις. Ο χρόνος μειώνεται 1.56 φορές, που είναι το μικρότερο κέρδος από όλα τα βήματα.
+
+\paragraph{Ο περιορισμός της άθροισης.} Το \texttt{-fassociative-math} δεν ενεργοποιείται σε κανένα επίπεδο. Σύμφωνα με το manual, η επιλογή αυτή επιτρέπει την αλλαγή της σειράς των πράξεων σε ακολουθίες υπολογισμών float, κάτι που μπορεί να αλλάξει το αποτέλεσμα και παραβιάζει το πρότυπο της C. Γι' αυτό ενεργοποιείται μόνο μέσω επιλογών όπως το \texttt{-ffast-math}. Επομένως, σε όλα τα επίπεδα οι 32 προσθέσεις στο \texttt{sum} κάθε ταινίας παραμένουν σειριακή αλυσίδα: κάθε πρόσθεση περιμένει το αποτέλεσμα της προηγούμενης, και σε έναν in-order πυρήνα η αναμονή καλύπτεται μόνο αν υπάρχουν ανεξάρτητες εντολές που μπορούν να εκτελεστούν στο ενδιάμεσο. Πρόκειται για την ίδια εξάρτηση που στη Δοκιμή i του Ερωτήματος 1Γ δεν επέτρεπε II = 1 στα 100\,MHz. Αυτό συμφωνεί με το ότι κάθε επίπεδο κερδίζει λιγότερο από το προηγούμενο (3.39, 1.90 και 1.56 φορές): οι βελτιστοποιήσεις μειώνουν και αναδιατάσσουν τις εντολές γύρω από την αλυσίδα, αλλά η ίδια η αλυσίδα δεν μικραίνει.
+
+\subsection{Ρολόγια εκτέλεσης}
+
+Ο accelerator τρέχει στα 100\,MHz του PL. Τα 106.68\,$\mu$s αντιστοιχούν σε 10\,668 κύκλους, δηλαδή 3.26\,ns ή 0.33 κύκλους ανά στοιχείο. Ο A53 τρέχει σε ρολόι πάνω από 1\,GHz, οπότε τα 4.19\,ns ανά στοιχείο του \texttt{-O3} αντιστοιχούν σε περισσότερους από 4 κύκλους του δικού του ρολογιού.
+
+Ο accelerator κερδίζει παρά το πάνω από 10 φορές πιο αργό ρολόι, επειδή επεξεργάζεται πολλά στοιχεία σε κάθε κύκλο: φορτώνει 4 στοιχεία ανά κύκλο και υπολογίζει την απόσταση μιας ολόκληρης ταινίας (32 στοιχεία) ανά κύκλο. Ο ARM, αντίθετα, περιορίζεται από το dual-issue και από τη σειριακή αλυσίδα του \texttt{sum}.
+
+Η διαφορά όμως είναι μικρή, γιατί τον χρόνο του accelerator τον καθορίζει η φόρτωση των δεδομένων. Το \texttt{LOAD\_DATA\_HW\_TMP} απαιτεί 8\,197 κύκλους (Ερώτημα 2), δηλαδή 81.97\,$\mu$s στα 100\,MHz, που δεν αλλάζουν όσο κι αν βελτιωθεί ο υπολογισμός. Όσο ο compiler επιταχύνει τον ARM, το περιθώριο του accelerator μικραίνει, και στο \texttt{-O3} φτάνει τα 30.75\,$\mu$s ανά κλήση.
+
+\subsection{Συμπεράσματα}
+
+Ο accelerator κερδίζει στο latency σε όλα τα optimization levels, αλλά το speedup πέφτει από 12.95$\times$ στο \texttt{-O0} σε 1.29$\times$ στο \texttt{-O3}. Ο χρόνος του hardware μένει σταθερός, ενώ ο compiler μειώνει τον χρόνο του software 10.06 φορές, αξιοποιώντας όλο και περισσότερο τα χαρακτηριστικά του A53: λιγότερες εντολές για το in-order pipeline, αναδιάταξη για το dual-issue και vectorization για το Advanced SIMD. Η σειριακή αλυσίδα του \texttt{sum} μένει σε όλα τα επίπεδα και περιορίζει το κέρδος. Το πλεονέκτημα του accelerator προέρχεται από την παραλληλία και περιορίζεται από τη φόρτωση των δεδομένων στα 100\,MHz.
+
+
+\end{document}

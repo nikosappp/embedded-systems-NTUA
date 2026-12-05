@@ -1,0 +1,8 @@
+design,cycles,BRAM,DSP,FF,LUT,pareto_BRAM_18K,pareto_DSP,pareto_FF,pareto_LUT
+Baseline,572498,69,5,2724,2883,True,True,True,True
+iii,38100,74,56,14114,10773,False,False,True,False
+iv,36050,74,112,19141,16130,False,False,False,False
+v,35025,74,224,27283,22239,True,False,False,False
+vi,35025,74,224,27127,22055,True,False,False,False
+vii,9646,76,224,26576,21707,True,True,True,True
+viii,12732,76,56,14125,10565,False,True,True,True

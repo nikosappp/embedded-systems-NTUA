@@ -310,7 +310,6 @@ make ARCH=arm CROSS_COMPILE=~/linaro/gcc-linaro-arm-linux-gnueabihf-4.8-2014.04_
 \end{lstlisting}
 \item Ξαναφτιάξαμε τα πακέτα με συμπίεση gzip, ώστε να μπορεί να τα εγκαταστήσει το VM.
 \item Μεταφέραμε τα πακέτα στο VM με \texttt{scp} και τα εγκαταστήσαμε με \texttt{dpkg -i}.
-\item Αντιγράψαμε τα νέα \texttt{vmlinuz-3.16.84} και \texttt{initrd.img-3.16.84} από το \texttt{/boot} του VM στο host, στον φάκελο από τον οποίο ξεκινά ο QEMU.
 \item Επανεκκινήσαμε τον QEMU δίνοντας αυτά τα δύο αρχεία στις επιλογές \texttt{-kernel} και \texttt{-initrd}.
 \end{enumerate}
 
