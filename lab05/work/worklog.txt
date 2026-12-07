@@ -132,6 +132,22 @@ Speedup : 1.29x
 Correct = 1024, Score = 1.000000
 
 
-q4) clk period reduced to 7.5ns
+q4) clk period reduced to 7.5ns, ACTUAL FREQ (vivado) is 124.99 MHz (8ns period)
 synth rpt in ../results/q4_clk7_5_calcDistancesHW_csynth
-couldn't load the .xsa in vitis to run on board...
+board results:
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 140680.5 us  (137.38 us per call)
+HW total: 89482.9 us  (87.39 us per call)
+Speedup : 1.57x
+Correct = 1024, Score = 1.000000
