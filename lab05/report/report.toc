@@ -32,3 +32,4 @@
 \contentsline {paragraph}{Ο περιορισμός της άθροισης.}{20}{}%
 \contentsline {subsection}{\numberline {3.4}Ρολόγια εκτέλεσης}{20}{}%
 \contentsline {subsection}{\numberline {3.5}Συμπεράσματα}{21}{}%
+\contentsline {section}{\numberline {4}Ερώτημα 4}{21}{}%
