@@ -49,10 +49,76 @@ sharp area vs. cycles trade-off
 32 KiB to 64 KiB -> Cycles Increase!
 
 
+16/12/2026 - Nikos
 
+Notes:	qD, qE, qF were run with kNN exercise as source (from Example) and Ex7_CGRA/knn/calcDist_template.c as kernel,
+	with the VEC == 8 block filled in (see qD); the VEC=0 and VEC=4 code is unchanged
+	Optimization O3, Compiler unroll threshold 0, Initial stack pointer auto (top of the SPM)
+	All runs: GM check PASS 1024/1024
+	Speedups / percentages below are computed from the cycles in the pdfs
 
+qA) rerun to check that the tool version is the same (not saved as pdf)
+--init-sp auto (32768): GM check FAIL 1023/1024, only mismatch at movie 894 (expected 4336, got 4579), cycles already 220,322
+	the stack starts inside the ratings array (dists_hw 4 KiB at GM address 4, then data_hw), its first words overwrite the row of movie 894
+--init-sp=65536: PASS 1024/1024, 220,322 cycles, 0.138 mm2 -> same as ../results/qA.pdf, so same tool version
 
+qD) Vector 8 - results in ../results/qD_SPM_*.pdf
+VEC=8 TILING=1, Vector 8 preset (9 x 10, 59 units, 15 IDs, 5 x 8-lane vector units, 8 LM banks)
+kernel: filled the VEC == 8 block of calcDist_template.c following the VEC == 4 block
+	TODO 1: vint / vuint with ext_vector_type(8)
+	TODO 2: static volatile vint lanes;
+	TODO 3: store_lanes() with loop j < 8 (kept #pragma clang loop unroll(disable)), removed the #error
 
+	SPM	cycles	area mm2	SRAM mm2	area x cycles	speedup vs qA
+	2 KiB	43,035	1.841		0.602		79.24		5.12x
+	4 KiB	40,475	2.077		0.838		84.08		5.44x
+	8 KiB	39,699	2.077		0.838		82.47		5.55x
+	16 KiB	39,143	2.413		1.174		94.46		5.63x
+	32 KiB	38,759	2.799		1.559		108.47		5.68x
+	64 KiB	38,733	3.980		2.741		154.17		5.69x
 
+4 KiB (best trade-off of qC): 5.44x vs qA, 1.39x vs Vector 4 at 4 KiB (56,347)
+not 2x vs Vector 4: vector ops halved (mul32x8 4,096 vs mul32x4 8,192), but the GM->SPM copy (ild32 / ist32 8,192),
+	the LUT lookups + stores to GM and the loop overhead stay the same
+	utilization: imm 58.1% is the busiest unit, valu 27.8%, vmul 20.2%, vrfa 15.8%, vrfb 10.4% (lower than Vector 4)
+SPM size: no significant change, 5.12x - 5.69x (5.55x - 5.69x from 8 KiB up) while area ~doubles
+	memory traffic same at every size (ild32 / ist32 8,192, ald32 5,128), only scalar add drops (8,217 -> 6,625: fewer tiles)
+4 KiB: 8 banks x 0.5 KiB, each bank uses sram22_256x32 (1 KiB) -> same area as 8 KiB, so 8 KiB dominates 4 KiB
+2 KiB: 8 banks x 0.25 KiB use sram22_64x32 (exact size) -> best area x cycles (79.24)
+32 KiB -> 64 KiB: cycles do not increase here (38,759 -> 38,733), unlike Vector 4
 
+qE) VRF utilization and one VRF - results in ../results/qE_*.pdf
+VRF utilization (qC, qD, all SPM sizes):
+	Vector 4: vrfa 21.7 - 23.5%, vrfb 14.3 - 15.5%
+	Vector 8: vrfa 14.9 - 16.5%, vrfb 9.8 - 10.9%
+RF unit ~0.0216 mm2 (V4: 11 RF = 0.2374, V8: 19 RF = 0.41) -> two VRFs ~24% of the logic (V4), ~28% (V8)
+two VRFs not justified: together ~37-39% (V4), ~25-27% (V8) of the cycles
+change: removed the vrfb row (its ID + 4 / 8 RF), kept vrfa
 
+	config		cycles 2 VRF -> 1 VRF		area mm2 2 VRF -> 1 VRF		area x cycles
+	V4 4 KiB	56,347 -> 58,395 (+3.6%)	1.148 -> 1.059 (-7.8%)		64.70 -> 61.82 (-4.5%)
+	V8 2 KiB	43,035 -> 44,059 (+2.4%)	1.841 -> 1.665 (-9.6%)		79.24 -> 73.37 (-7.4%)
+	V8 8 KiB	39,699 -> 40,723 (+2.6%)	2.077 -> 1.901 (-8.5%)		82.47 -> 77.43 (-6.1%)
+
+moves and operations identical to the 2 VRF runs (no spill)
+extra cycles = exactly 1 per inner loop iteration (V4: 256 x 8 = 2,048, V8: 128 x 8 = 1,024)
+vrfa utilization ~ sum of the two before (V4 36.4%, V8 24.1% / 26.1%)
+Conclusion: one VRF gives better area x cycles in every case, more on Vector 8
+
+qF) SQRT LUT in the SPM (SQRT_TABLE_GM=0) - results in ../results/qF_V*_SPM_*.pdf
+needs SPM >= 32 KiB (LUT 12.5 KiB, the tile takes half of the SPM)
+presets with 2 VRF, 32 and 64 KiB, compared with qB / qC / qD at the same SPM (LUT in GM)
+
+	config		LUT in GM	LUT in SPM	diff			area x cycles
+	scalar 32 KiB	200,465		199,441		-1,024 (-0.51%)		259.48 -> 258.15
+	scalar 64 KiB	198,336		197,312		-1,024 (-0.52%)		481.17 -> 478.69
+	V4 32 KiB	54,503		53,479		-1,024 (-1.88%)		114.44 -> 112.29
+	V4 64 KiB	54,605		53,581		-1,024 (-1.88%)		163.41 -> 160.35
+	V8 32 KiB	38,759		37,735		-1,024 (-2.64%)		108.47 -> 105.60
+	V8 64 KiB	38,733		37,709		-1,024 (-2.64%)		154.17 -> 150.09
+
+always exactly -1,024 cycles (1024 lookups, 2 -> 1 cycle each), area unchanged, lookups move from the LSU to the scalar AGU(s)
+relative gain largest on Vector 8 (2.64%), then Vector 4 (1.88%), scalar (0.5%)
+fastest design of the exploration: V8 64 KiB, LUT in SPM, 37,709 cycles (5.84x vs qA)
+vs best points with LUT in GM: scalar 2 KiB area x4.2, V4 4 KiB area +83%, V8 2 KiB area +52%, V8 8 KiB area +35%; area x cycles worse in all
+Conclusion: not a good trade-off; only worth it when the SPM is already >= 32 KiB (then same area, -1,024 cycles)
