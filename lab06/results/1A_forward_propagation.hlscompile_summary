@@ -1,0 +1,256 @@
+<ENTRY>
+{
+ "thisFile": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\forward_propagation.hlscompile_summary",
+ "connectId": "",
+ "serverToken": "",
+ "timestamp": "0"
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_CmdStep",
+ "dateTimestamp": "12/09/26 12:28:34",
+ "timestampMillis": "1796812114310",
+ "buildStep": {
+  "cmdId": "dbded71d-13fe-4a6b-9de9-3e2d0d1a985f",
+  "name": "v++",
+  "logFile": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\logs\\forward_propagation.steps.log",
+  "commandLine": "D:/AMDDesignTools/2026.2/Vitis/bin/unwrapped/win64.o/v++.exe  -c --mode hls --config C:\\embedded\\lab06\\forward_propagation\\hls_config.cfg --work_dir forward_propagation ",
+  "args": [
+   "-c",
+   "--mode",
+   "hls",
+   "--config",
+   "C:\\embedded\\lab06\\forward_propagation\\hls_config.cfg",
+   "--work_dir",
+   "forward_propagation"
+  ],
+  "iniFiles": [
+   {
+    "path": "C:/embedded\\lab06\\forward_propagation\\hls_config.cfg",
+    "content": "part=xczu3eg-sfvc784-2-e\n\n[hls]\npackage.output.format=ip_catalog\npackage.output.syn=false\nsyn.top=forward_propagation\nsyn.file=../LAB6_HLS_GAN/hls/src/network.cpp\nsyn.file=../LAB6_HLS_GAN/hls/src/network.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh_lut.h\nsyn.file=../LAB6_HLS_GAN/hls/src/weight_definitions.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_3.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_4.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_5.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_6.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_7.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_8.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_9.h\nsyn.file=../LAB6_HLS_GAN/hls/src/tanh/tanh_10.h\ntb.file=../LAB6_HLS_GAN/hls/tb/software_weight_definitions.h\ntb.file=../LAB6_HLS_GAN/hls/tb/sw_reference.h\ntb.file=../LAB6_HLS_GAN/hls/tb/tb_network.cpp\ntb.file=../LAB6_HLS_GAN/data/data.txt\nclock=10ns\nsyn.compile.pipeline_loops=0 \nsyn.array_partition.throughput_driven=off \nsyn.interface.m_axi_max_widen_bitwidth=128 \nsyn.interface.m_axi_alignment_byte_size=16 "
+   }
+  ],
+  "cwd": "C:\\embedded\\lab06\\forward_propagation"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Status",
+ "dateTimestamp": "12/09/26 12:28:34",
+ "timestampMillis": "1796812114310",
+ "status": {
+  "cmdId": "dbded71d-13fe-4a6b-9de9-3e2d0d1a985f",
+  "state": "CS_RUNNING"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_FlowMetaData",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148375",
+ "buildSummary": {
+  "hardwarePlatform": "",
+  "hardwareDsa": "",
+  "platformDirectory": "",
+  "runtime": "",
+  "systemConfig": "",
+  "flow": "BF_COMPILE",
+  "target": "TT_HW",
+  "kernels": [
+   {
+    "base": {
+     "type": "KERNEL",
+     "name": "forward_propagation",
+     "file": "",
+     "reports": [],
+     "uuid": ""
+    },
+    "sources": [
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\network.cpp",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\network.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh_lut.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\weight_definitions.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_3.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_4.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_5.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_6.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_7.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_8.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_9.h",
+     "C:/embedded\\lab06\\LAB6_HLS_GAN\\hls\\src\\tanh\\tanh_10.h"
+    ],
+    "psSources": [],
+    "cuNames": [],
+    "type": "HLS",
+    "frequency": 0,
+    "freqUnits": ""
+   }
+  ],
+  "toolVersion": "2026.2"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_SubCmdStep",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148381",
+ "buildStep": {
+  "cmdId": "9d484f67-1a02-43f2-970d-92261d3c7028",
+  "name": "",
+  "logFile": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls\\hls.log",
+  "commandLine": "",
+  "args": [],
+  "iniFiles": [],
+  "cwd": "C:\\embedded\\lab06\\forward_propagation"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Status",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148382",
+ "status": {
+  "cmdId": "9d484f67-1a02-43f2-970d-92261d3c7028",
+  "state": "CS_RUNNING"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148383",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls\\hls_data.json",
+  "name": "",
+  "fileType": "JSON",
+  "reportType": "HLS_SYNTHESIS",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148383",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls\\syn\\report\\csynth.rpt",
+  "name": "",
+  "fileType": "TEXT",
+  "reportType": "HLS_SYNTHESIS",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:29:08",
+ "timestampMillis": "1796812148384",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls\\syn\\report\\csynth.xml",
+  "name": "",
+  "fileType": "XML",
+  "reportType": "HLS_SYNTHESIS",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:30:29",
+ "timestampMillis": "1796812229522",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls",
+  "name": "",
+  "fileType": "DIR",
+  "reportType": "HLS_DATAFLOW",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:30:29",
+ "timestampMillis": "1796812229523",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls",
+  "name": "",
+  "fileType": "DIR",
+  "reportType": "HLS_FUNCTION_CALL_GRAPH",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:30:29",
+ "timestampMillis": "1796812229523",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\hls",
+  "name": "",
+  "fileType": "DIR",
+  "reportType": "HLS_SCHEDULE",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Status",
+ "dateTimestamp": "12/09/26 12:30:29",
+ "timestampMillis": "1796812229524",
+ "status": {
+  "cmdId": "9d484f67-1a02-43f2-970d-92261d3c7028",
+  "state": "CS_PASSED"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Status",
+ "dateTimestamp": "12/09/26 12:30:30",
+ "timestampMillis": "1796812230523",
+ "status": {
+  "cmdId": "dbded71d-13fe-4a6b-9de9-3e2d0d1a985f",
+  "state": "CS_PASSED"
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:30:30",
+ "timestampMillis": "1796812230656",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\reports\\v++_compile_forward_propagation_guidance.html",
+  "name": "",
+  "fileType": "HTML",
+  "reportType": "GLOBAL_RULECHECK_GUIDANCE",
+  "cmdId": ""
+ }
+}
+</ENTRY>
+<ENTRY>
+{
+ "type": "ET_Report",
+ "dateTimestamp": "12/09/26 12:30:30",
+ "timestampMillis": "1796812230657",
+ "report": {
+  "path": "C:/embedded\\lab06\\forward_propagation\\forward_propagation\\reports\\.db\\v++_compile_forward_propagation_guidance.pb3",
+  "name": "",
+  "fileType": "BINARY_PROTOBUF",
+  "reportType": "GLOBAL_RULECHECK_GUIDANCE",
+  "cmdId": ""
+ }
+}
+</ENTRY>

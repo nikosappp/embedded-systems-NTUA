@@ -1,0 +1,26 @@
+Opened with baud rate: 115200
+Zynq MP First Stage Boot Loader 
+Release 2026.2   Dec  9 2026  -  13:49:07
+PMU-FW is not running, certain applications may not be supported.
+
+=== GAN generator: HLS IP vs Cortex-A53 (standalone) ===
+IP base address : 0x80000000
+Images          : 1000
+Timer           : 33333328 ticks/s
+Starting hardware calculations...
+Hardware calculations finished.
+Starting software calculations...
+Software calculations finished.
+
+Hardware time / image :    23733.8 ticks  (  712.01 us)
+Software time / image :     8061.2 ticks  (  241.84 us)
+Speed-Up              :      0.340
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+  idx 10 : max error  16, PSNR  39.67 dB
+  idx 11 : max error  17, PSNR  39.56 dB
+  idx 12 : max error  13, PSNR  44.05 dB
+
+Done.
