@@ -1,0 +1,58 @@
+Embedded Lab7 Worklog
+
+16/12/2026 - Xarhs
+
+Notes:	qA, qB, qC were run with kNN exercise as source (from Example) and Ex7_CGRA/knn/calcDist_template.c (unchanged) as kernel
+	qA, qB, qC were run with Optimization O3 and Compiler unroll threshold 0
+
+Results printing guide:	scroll to top of CGRA Studio page
+			Press Ctrl+P
+			Layout -> Landscape
+			More settings: Paper -> A1, Options: Uncheck Headers and footers, Check Background graphics
+	
+qA) baseline - result in ../results/qA.pdf
+scalar with VEC=0 TILING=0
+we are not using local memory (LM) so we remove it
+CHECKS: The AGUs need at least one LM bank: the scratchpad (SPM) is built from the LM banks.
+AGU not used, so we remove it along with its ID
+CHECKS: Every unit has an instruction decoder: ready to compile.
+
+Compile & simulate: GM check FAILS 1023/1024
+the problem is the default initial stack pointer (Στο CGRA o stack pointer τοποθετείται πάντα στο τέλος του address pointer που ορίζει η local memory στο design σας)
+but we removed LM and AGU, so no SPM (No AGU: no SPM; all data and the stack are in GM (asID 0))
+CGRA Studio set --init-sp=32768
+static global arrays (dists_hw) are placed starting near 0 (GM address 4) and grow upward
+stack grow downward from --init-sp
+and they collide at movie 894
+
+Solution: set --init-sp to 65536 (2^16)
+since:	dists_hw 	1024 x 4B	= 4 KiB
+	movie ratings	1024 x 32B	= 32 KiB
+	SQRT lookup table		= 12.5 KiB
+	account for small globals, strings, alignment padding (1 KiB)
+	TOTAL : 49.5 KiB, next aligned power of two is 64 KiB = 65536 B
+Compile & simulate: GM check PASS 1024/1024, results in ../results/qA.pdf
+
+qB) tiling - results in ../results/qB_SPM_*.pdf
+VEC=0 TILING=1
+speedup not acceptable (~1.09x for 2 KiB SPM to ~1.11x for 64 KiB SPM)
+Negligible cycle scaling with SPM size
+Severe area explosion
+Worsening Area × cycles at every step
+Conclusion: scalar tiling is not an acceptable trade-off at any SPM capacity
+
+qC) Vector 4 - results in ../results/qC_SPM_*.pdf
+VEC=4 TILING=1
+sharp area vs. cycles trade-off
+4 ΚiB dominates 2 KiB - same area, less cycles
+4 KiB to 32 KiB - area almost doubles, cycles only -3.27% (-1844 cycles) and area x cycles increased +76.9%
+32 KiB to 64 KiB -> Cycles Increase!
+
+
+
+
+
+
+
+
+
