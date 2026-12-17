@@ -1,0 +1,475 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, left=2cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{amsmath, amsfonts}
+\usepackage{graphicx}
+\usepackage{polyglossia}
+\usepackage{float}
+\setdefaultlanguage{greek}
+\setotherlanguage{english}
+\setmainfont{Palatino Linotype}
+\newfontfamily\greekfonttt{Liberation Mono}[Scale=MatchLowercase]
+%\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{bm}
+\usepackage{makecell}
+\renewcommand\theadfont{\bfseries} 
+
+% This is for code
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small}
+\usepackage{xcolor} % Required for custom colors
+
+% This is for CSV
+\usepackage{csvsimple-l3}
+
+
+% Define custom colors
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Define a custom style for C code
+\lstdefinestyle{CStyle}{
+    language=C,
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\begin{document}
+
+% --- HEADER START ---
+\noindent
+\begin{minipage}[t]{\textwidth}
+    {\large \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}} \\
+    \textbf{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών} \\    
+    \textbf{Τομέας Τεχνολογίας Πληροφορικής και Υπολογιστών} \\
+    Μάθημα: "Σχεδιασμός Ενσωματωμένων Συστημάτων" \\
+    Ακαδ. Έτος: 2026-2027
+\end{minipage}
+
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{1cm}
+% --- HEADER END ---
+
+
+% --- TITLE SECTION ---
+\begin{center}
+    {\LARGE \textbf{6η Εργαστηριακή Άσκηση}} \\[0.5cm]
+    {\large Εργασία για High Level Synthesis σε FPGA}
+\end{center}
+\vspace{1cm}
+
+
+% --- AUTHORS SECTION ---
+\begin{center}
+	\textbf{Αποστολόπουλος Νικόλαος} \\
+	(03122614) \\
+	\textbf{Γκριμπογιάννης Χαρίλαος} \\
+	(03122002)
+\end{center}
+\vspace{1cm}
+
+% --- ABSTRACT SECTION ---
+\begin{center}
+    \textbf{\large Περίληψη}
+\end{center}
+
+\noindent
+Η παρούσα εργασία υλοποιήθηκε στα πλαίσια του μαθήματος "Σχεδιασμός Ενσωματωμένων Συστημάτων" και αφορά στη μελέτη του προγραμματισμού FPGA με High Level Synthesis (HLS). Επιχειρείται optimization και επιτάχυνση C κώδικα με σκοπό να τρέξει αποδοτικά στο hardware του AMD AUP-ZU3 FPGA. Η εφαρμογή που μελετάται σχετίζεται με Generative Adversarial Networks (GANs) και συγκεκριμένα αφορά την ανακατασκευή ημιτελών εικόνων από χειρόγραφα ψηφία. Τελικός στόχος είναι να επιταχυνθεί ο αλγόριθμος σε σχέση με τη SW υλοποίηση και να μετρηθεί η ποιότητα ανακατασκευής των εικόνων. Για τη διεξαγωγή της εργασίας χρησιμοποιούνται τα εργαλεία Vitis Unified IDE 2026.2, Vivado 2026.2 και το built-in Jupyter Lab του PYNQ v3.1 OS που τρέχει στο AUP-ZU3.
+\pagebreak
+
+\tableofcontents
+\pagebreak
+
+\section*{Εφαρμογή: Ανακατασκευή Εικόνας με GAN}
+Η εφαρμογή που καλούμαστε να βελτιστοποιήσουμε αφορά στην ανακατασκευή εικόνων από το MNIST dataset (28$\times$28 χειρόγραφα grayscale δεκαδικά ψηφία). Έχουμε στη διάθεσή μας το generator νευρωνικό μοντέλο από το GAN υλοποιημένο σε C, καθώς και τα trained βάρη. Η εφαρμογή δέχεται ως είσοδο το άνω μισό των ψηφίων και καλεί το νευρωνικό να κάνει generate/predict το κάτω μισό της εικόνας. 
+
+Μετά την εκτέλεση φαίνεται ο μέσος χρόνος εκτέλεσης ανά εικόνα σε κύκλους για SW και HW και το speedup. Σκοπός μας είναι να μεγιστοποιήσουμε το speedup με HLS optimizations στη HW function.
+
+\section{Άσκηση 1: Performance and Resources Measurement}
+Η συνάρτηση \texttt{forward\_propagation} είναι ο κώδικας C που τρέχει το νευρωνικό, συγκεκριμένα ο generator. Αποτελείται από διάφορα layers που τρέχουν το ένα μετά το άλλο (dense$\rightarrow$relu$\rightarrow$dense$\rightarrow$relu$\rightarrow$dense$\rightarrow$tanh) με σκοπό να παραγάγουν το κάτω μισό της εικόνας (ψηφίου). Ουσιαστικά πρόκειται για πολλαπλασιασμούς πίνακα-διανύσματος, μια διαδικασία με πολλές πράξεις που την καθιστούν αργή για CPU.
+
+\subsection{Baseline Performance Estimation}
+Θέτουμε τη συνάρτηση \texttt{forward\_propagation} ως HW function με \qty{100}{\mega\hertz} ρολόι και κάνουμε estimate performance (C Synthesis) χωρίς optimizations. Τα αποτελέσματα του C Synthesis παρουσιάζονται στους Πίνακες \ref{tab:1a_loops} και \ref{tab:1a_res}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|c|}
+\hline
+\textbf{Loop} & \textbf{Latency (cycles)} & \textbf{Iteration Latency} & \textbf{Trip Count} & \textbf{Pipelined} \\
+\hline
+\texttt{read\_input}   & 2352  & 6   & 392 & no \\
+\texttt{layer\_1}      & 24696 & 63  & 392 & no \\
+\quad inner loop       & 60    & 2   & 30  & no \\
+\texttt{layer\_1\_act} & 60    & 2   & 30  & no \\
+\texttt{layer\_2}      & 3100  & 62  & 50  & no \\
+\quad inner loop       & 60    & 2   & 30  & no \\
+\texttt{layer\_3}      & 40768 & 104 & 392 & no \\
+\quad inner loop       & 100   & 2   & 50  & no \\
+\hline
+\textbf{Σύνολο}        & \textbf{70995} & & & \\
+\hline
+\end{tabular}
+\caption{Baseline: Latency ανά Loop}
+\label{tab:1a_loops}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+ & \textbf{BRAM\_18K} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+\hline
+Σύνολο      & 30  & 2   & 2155   & 3409  \\
+Διαθέσιμα   & 432 & 360 & 141120 & 70560 \\
+Χρήση (\%)  & 6   & $\sim$0 & 1  & 4     \\
+\hline
+\end{tabular}
+\caption{Baseline: Εκτίμηση Πόρων}
+\label{tab:1a_res}
+\end{table}
+
+Το συνολικό latency εκτιμάται σε 70995 κύκλους, δηλαδή 0.710 ms στα 100 MHz, ενώ το estimated clock είναι 7.300 ns, εντός του target των 10 ns. Κανένα loop δεν είναι pipelined, οπότε κάθε loop εκτελείται σειριακά και το latency του προκύπτει ως trip count $\times$ iteration latency. Για παράδειγμα, στο \texttt{layer\_3} κάθε εξωτερική επανάληψη κοστίζει 104 κύκλους, από τους οποίους οι 100 είναι το εσωτερικό loop (50 επαναλήψεις $\times$ 2 κύκλοι), και $392 \times 104 = 40768$.
+
+Το μεγαλύτερο μέρος του χρόνου καταναλώνεται στα δύο μεγάλα layers: το \texttt{layer\_3} αντιστοιχεί στο $\sim$57\% του συνολικού latency (40768 κύκλοι) και το \texttt{layer\_1} στο $\sim$35\% (24696 κύκλοι), καθώς είναι αυτά με τους περισσότερους πολλαπλασιασμούς ($392 \times 50$ και $392 \times 30$ αντίστοιχα).
+
+Η χρήση resources είναι πολύ μικρή. Από τα 30 BRAM, τα 20 καταλαμβάνονται από τα βάρη (\texttt{W3}: 12, \texttt{W1}: 6, \texttt{W2}: 2) και τα 8 από το m\_axi interface. Χρησιμοποιούνται μόλις 2 DSP, αφού χωρίς pipelining ή unrolling υλοποιείται ένας μόνο πολλαπλασιαστής για κάθε πράξη, ο οποίος επαναχρησιμοποιείται σε όλες τις επαναλήψεις.
+
+\subsection{Baseline Hardware Performance}
+Μετά το performance estimation, παράγουμε bitstream, φτιάχνουμε το Platform component και κάνουμε compile το Application component με -O2 optimization flags, προγραμματίζοντας την πλακέτα μέσω JTAG. Η εφαρμογή τρέχει 1000 εικόνες σε HW και SW και τυπώνει τον μέσο χρόνο ανά εικόνα, καθώς και κάποιες μετρικές της ποιότητας των παραγόμενων εικόνων, οι οποίες θα μας απασχολήσουν στην Άσκηση 2.
+
+\begin{lstlisting}
+=== GAN generator: HLS IP vs Cortex-A53 (standalone) ===
+IP base address : 0x80000000
+Images          : 1000
+Timer           : 33333328 ticks/s
+Starting hardware calculations...
+Hardware calculations finished.
+Starting software calculations...
+Software calculations finished.
+
+Hardware time / image :    23733.8 ticks  (  712.01 us)
+Software time / image :     8061.2 ticks  (  241.84 us)
+Speed-Up              :      0.340
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+  idx 10 : max error  16, PSNR  39.67 dB
+  idx 11 : max error  17, PSNR  39.56 dB
+  idx 12 : max error  13, PSNR  44.05 dB
+\end{lstlisting}
+
+Ο μέσος χρόνος των 712.01 μs του HW αντιστοιχεί σε $\sim$71201 κύκλους του ρολογιού των 100 MHz, τιμή που συμφωνεί με το estimate των 70995 κύκλων του C Synthesis με μια απόκλιση $\sim$0.3\% που οφείλεται σε overhead λόγω της κλήσης του accelerator. Το speedup είναι 0.340$\times$, δηλαδή το unoptimized HW είναι $\sim$2.9 φορές πιο αργό από τον ARM, πράγμα που οφείλεται στο ότι χωρίς pipelining οι 70995 κύκλοι εκτελούνται σειριακά στα 100 MHz, με έναν πολλαπλασιασμό τη φορά, χωρίς καθόλου παραλληλισμό.
+
+\subsection{Design Space Exploration}
+Για να βρούμε τα optimizations που επιταχύνουν σημαντικά τον αλγόριθμο, πραγματοποιούμε Design Space Exploration σε τέσσερα βήματα, εφαρμόζοντας διάφορα pragmas και εκτιμώντας την επίδρασή τους στον χρόνο εκτέλεσης και στους δεσμευόμενους πόρους μέσω C Synthesis.
+
+\subsubsection*{i: Pipeline Στα Εσωτερικά Loops}
+Τοποθετούμε \texttt{PIPELINE II=1} στα εσωτερικά loops των τριών layers, καθώς και στα \\ \texttt{read\_input} και \texttt{layer\_1\_act}.
+
+Το latency μειώνεται $\sim$1.97 φορές, από 70995 σε 36063 κύκλους. Όλα τα pipelines πετυχαίνουν II=1. Στα \texttt{layer\_1} και \texttt{layer\_2} το εργαλείο συγχωνεύει αυτόματα τα δύο loops σε ένα (inferred \texttt{LOOP\_FLATTEN}), οπότε εκτελούνται ως ενιαία pipelines με 11760 (392$\times$30) και 1500 (50$\times$30) επαναλήψεις αντίστοιχα. Στο \texttt{layer\_3} δεν έγινε flatten, καθώς μετά το εσωτερικό loop ακολουθεί κώδικας (\texttt{tanh\_hw} και εγγραφή στο \texttt{y}). Έτσι, κάθε εξωτερική επανάληψη κοστίζει 57 κύκλους (50 για το εσωτερικό pipeline και 7 για τα υπόλοιπα), και το \texttt{layer\_3} φτάνει τους 22344 κύκλους (392$\times$57), δηλαδή το $\sim$62\% του συνόλου. Τα resources μένουν σχεδόν ίδια με το baseline (30 BRAM, 3 DSP), αφού υπάρχει ακόμα ένας πολλαπλασιαστής ανά layer.
+
+\subsubsection*{ii: Pipeline στα Εξωτερικά Loops και Array Partitioning}
+Μεταφέρουμε το \texttt{PIPELINE} στα εξωτερικά loops, οπότε τα εσωτερικά loops γίνονται πλήρως unroll και όλοι οι πολλαπλασιασμοί μιας εξωτερικής επανάληψης εκτελούνται στον ίδιο κύκλο. Για να διαβάζονται όλα τα απαραίτητα δεδομένα σε έναν κύκλο, οι πίνακες χωρίζονται πλήρως στη διάσταση που διατρέχει το εσωτερικό loop:
+
+\begin{lstlisting}
+#pragma HLS ARRAY_PARTITION variable=W1 type=complete dim=2
+#pragma HLS ARRAY_PARTITION variable=W2 type=complete dim=1
+#pragma HLS ARRAY_PARTITION variable=W3 type=complete dim=1
+#pragma HLS ARRAY_PARTITION variable=layer_1_out type=complete
+#pragma HLS ARRAY_PARTITION variable=layer_2_out type=complete
+\end{lstlisting}
+
+Το latency πέφτει στους 1296 κύκλους, $\sim$27.8 φορές λιγότερο από την εκδοχή i. Όλα τα loops έχουν II=1, και τα \texttt{layer\_1}, \texttt{layer\_2} και \texttt{layer\_3} χρειάζονται πλέον 392, 50 και 395 κύκλους, όσες περίπου και οι εξωτερικές τους επαναλήψεις, με κόστος την αύξηση των resources. Τα DSP ανεβαίνουν σε 80 (30 στο \texttt{layer\_2} και 50 στο \texttt{layer\_3}), ενώ οι 30 πολλαπλασιαστές του \texttt{layer\_1} (8-9 bit $\times$ 10 bit) υλοποιούνται με LUT. Τα BRAM ανεβαίνουν σε 90, καθώς τα \texttt{W1} και \texttt{W3} χωρίζονται σε 30 και 50 banks αντίστοιχα, με ένα BRAM το καθένα. Μετά από αυτή την αλλαγή το latency μοιράζεται σχεδόν ισόποσα στα \texttt{read\_input} (395), \texttt{layer\_1} (392) και \texttt{layer\_3} (395).
+
+\subsubsection*{iii: Τέσσερις Είσοδοι ανά Κύκλο}
+Το m\_axi interface έχει πλάτος 128 bit (32 $\rightarrow$ 128 στο report), άρα κάθε beat μεταφέρει 4 floats, ενώ το \texttt{read\_input} καταναλώνει ένα ανά κύκλο. Γι' αυτό, προσθέτουμε \texttt{UNROLL factor=4} στα \texttt{read\_input} και \texttt{layer\_1}, μαζί με cyclic partitioning του \texttt{xbuf} και της πρώτης διάστασης του \texttt{W1}:
+
+\begin{lstlisting}
+#pragma HLS ARRAY_PARTITION variable=W1 type=cyclic factor=4 dim=1
+#pragma HLS ARRAY_PARTITION variable=xbuf type=cyclic factor=4
+...
+#pragma HLS PIPELINE II=1
+#pragma HLS UNROLL factor=4
+\end{lstlisting}
+
+Τα δύο loops εκτελούνται πλέον σε 98 επαναλήψεις με II=1 (101 και 98 κύκλοι), και το συνολικό latency πέφτει στους 708 κύκλους. Στο report εμφανίζεται ένα ``Widen Fail'' για το \texttt{x}, επειδή η unrolled πρόσβαση είναι ήδη $4 \times 32 = 128$ bit, όσο το \texttt{max\_widen\_bitwidth}. Το burst παραμένει 98 $\times$ 128 bit. Τα BRAM μειώνονται σε 59, γιατί κάθε ένα από τα 120 banks του \texttt{W1} έχει πλέον μόνο 98 λέξεις και υλοποιείται χωρίς BRAM. Αντίθετα, τα LUT σχεδόν διπλασιάζονται (22308, 31\%), κυρίως λόγω του \texttt{layer\_1} (13756 LUT), που έχει πλέον 120 πολλαπλασιαστές σε LUT.
+
+\subsubsection*{iv: Δύο Pixels ανά Κύκλο στο \texttt{layer\_3}}
+Το \texttt{layer\_3} είναι πλέον το μεγαλύτερο τμήμα (395 από 708 κύκλους). Γι' αυτό προσθέτουμε \texttt{UNROLL factor=2} στο εξωτερικό του loop και cyclic partitioning του \texttt{W3} στη δεύτερη διάσταση:
+
+\begin{lstlisting}
+#pragma HLS ARRAY_PARTITION variable=W3 type=cyclic factor=2 dim=2
+...
+#pragma HLS PIPELINE II=1
+#pragma HLS UNROLL factor=2
+\end{lstlisting}
+
+Ο παράγοντας 2 επιλέχθηκε επειδή κάθε pixel χρειάζεται μία ανάγνωση από τη LUT \texttt{tanh\_vals}, που υλοποιείται ως ROM με δύο θύρες (\texttt{rom\_2p} στο Storage Report). Το \texttt{layer\_3} εκτελείται σε 196 επαναλήψεις με II=1 (199 κύκλοι), και το συνολικό latency πέφτει στους 512 κύκλους. Τα DSP του \texttt{layer\_3} διπλασιάζονται σε 100 και τα BRAM του σε 101 (100 banks του \texttt{W3} και η \texttt{tanh\_vals}).
+
+Στον Πίνακα \ref{tab:dse} παρουσιάζουμε συγκεντρωτικά τις εκτιμήσεις για το latency και τα resources κάθε εκδοχής που εξετάσαμε παραπάνω.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+\textbf{Εκδοχή} & \textbf{Latency} & \textbf{Βελτίωση} & \textbf{BRAM} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+\hline
+baseline & 70995 & 1      & 30 (6\%)   & 2 ($\sim$0\%) & 2155 & 3409 (4\%) \\
+i        & 36063 & 1.97   & 30 (6\%)   & 3 ($\sim$0\%) & 2305 & 3976 (5\%) \\
+ii       & 1296  & 54.8   & 90 (20\%)  & 80 (22\%)     & 6296 & 9871 (13\%) \\
+iii      & 708   & 100.3  & 59 (13\%)  & 80 (22\%)     & 7424 & 22308 (31\%) \\
+iv       & 512   & 138.7  & 109 (25\%) & 130 (36\%)    & 7621 & 23983 (33\%) \\
+\hline
+\end{tabular}
+\caption{Design space exploration: Latency (κύκλοι) και Resources ανά Εκδοχή (Βελτίωση ως προς το latency του baseline)}
+\label{tab:dse}
+\end{table}
+
+Για εκτέλεση στην πλακέτα επιλέγουμε την εκδοχή iv καθώς είναι η ταχύτερη και χωράει άνετα στο FPGA.
+
+\subsubsection*{Εκτέλεση στην Πλακέτα}
+Εκτελούμε την εκδοχή iv στην πλακέτα (build με \texttt{-O2}):
+
+\begin{lstlisting}
+=== GAN generator: HLS IP vs Cortex-A53 (standalone) ===
+IP base address : 0x80000000
+Images          : 1000
+Timer           : 33333328 ticks/s
+Starting hardware calculations...
+Hardware calculations finished.
+Starting software calculations...
+Software calculations finished.
+
+Hardware time / image :      242.4 ticks  (    7.27 us)
+Software time / image :     8062.7 ticks  (  241.88 us)
+Speed-Up              :     33.261
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+  idx 10 : max error  16, PSNR  39.67 dB
+  idx 11 : max error  17, PSNR  39.56 dB
+  idx 12 : max error  13, PSNR  44.05 dB
+\end{lstlisting}
+
+Ο χρόνος των 7.27 μs αντιστοιχεί σε $\sim$727 κύκλους, δηλαδή 215 περισσότερους από το estimate των 512. Η διαφορά είναι σχεδόν ίδια με τους 206 κύκλους του unoptimized design, γεγονός που επιβεβαιώνει ότι πρόκειται για σταθερό κόστος ανά κλήση, ανεξάρτητο από το design. Στο optimized design όμως το κόστος αυτό αποτελεί πλέον το $\sim$30\% του συνολικού χρόνου του HW.
+
+Σε σχέση με την unoptimized υλοποίηση, ο χρόνος του HW ανά εικόνα μειώνεται $\sim$98 φορές, από 712.01 μs σε 7.27 μs, και το speedup ως προς τον ARM αυξάνεται από 0.340$\times$ σε 33.261$\times$. Η ποιότητα των αποτελεσμάτων παραμένει ίδια (max pixel error 57, PSNR 38.17 dB), αφού αλλάζουν μόνο τα pragmas και όχι οι τύποι δεδομένων.
+
+\subsection{Optimized Performance Analysis}
+Στον Πίνακα \ref{tab:1d_loops} φαίνονται τα latency details ανά loop από το Synthesis report της optimized υλοποίησης (εκδοχή iv). Παρατηρούμε ότι το layer με το μεγαλύτερο latency είναι το \texttt{layer\_3}, με 199 κύκλους για το loop και 201 για το module, περίπου το 39\% του συνολικού latency των 512 κύκλων. Είναι το loop με τις περισσότερες επαναλήψεις, καθώς παράγει 392 pixels (δύο ανά κύκλο).
+
+Κάθε loop ξεχωριστά είναι pipelined II=1 και τα εσωτερικά loops έχουν γίνει πλήρως unroll. Η top function όμως δεν είναι pipelined και έχει Interval 513, δηλαδή latency + 1. Τα loops εκτελούνται το ένα μετά το άλλο, χωρίς επικάλυψη, και μια νέα κλήση μπορεί να ξεκινήσει μόνο αφού ολοκληρωθεί πλήρως η προηγούμενη, άρα το design δεν είναι fully pipelined.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|c|}
+\hline
+\thead{Loop} & \thead{Trip\\Count} & \thead{Iteration\\Latency} & \thead{II} & \thead{Latency\\loop} & \thead{Latency\\module} & \thead{Pipelined} \\
+\hline
+\texttt{read\_input}   & 98  & 5 & 1 & 101 & 103 & yes \\
+\texttt{layer\_1}      & 98  & 2 & 1 & 98  & 100 & yes \\
+\texttt{layer\_1\_act} & 30  & 1 & 1 & 30  & 32  & yes \\
+\texttt{layer\_2}      & 50  & 2 & 1 & 50  & 52  & yes \\
+\texttt{layer\_3}      & 196 & 5 & 1 & 199 & 201 & yes \\
+\hline
+\texttt{forward\_propagation} & \multicolumn{3}{c|}{Interval: 513} & \multicolumn{2}{c|}{512} & no \\
+\hline
+\end{tabular}
+\caption{Optimized design (εκδοχή iv): latency details ανά loop}
+\label{tab:1d_loops}
+\end{table}
+
+Στην καρτέλα Bind Op Report του Synthesis Report βλέπουμε ότι το design χρησιμοποιεί τις ακόλουθες μαθηματικές εκφράσεις: \texttt{mul}, \texttt{add}, \texttt{sub}, \texttt{icmp} (\texttt{seteq}, \texttt{setgt}, \texttt{setlt}, \texttt{setne}), \texttt{select}, \texttt{and}, \texttt{or}, \texttt{xor}, \texttt{shl}, \texttt{ashr}, \texttt{fpext}, \texttt{ctlz}, \texttt{sparsemux} και \texttt{bitselect}. Η μόνη έκφραση που χρησιμοποιεί DSP είναι ο πολλαπλασιασμός (\texttt{mul}), με ένα DSP ανά πολλαπλασιαστή (σύνολο 130 DSP). Τα περισσότερα DSP τα απαιτούν οι πολλαπλασιασμοί του \texttt{layer\_3} (\texttt{mul\_ln97}, \texttt{term = layer\_2\_out[j] * W3[j][i]}), με 100 DSP: 2$\times$50 πολλαπλασιαστές, αφού παράγονται δύο pixels ανά κύκλο. Ακολουθεί το \texttt{layer\_2} (\texttt{mul\_ln85}) με 30 DSP. Οι 120 πολλαπλασιασμοί του \texttt{layer\_1} (\texttt{mul\_ln69}) δεν χρησιμοποιούν κανένα DSP, γιατί είναι μικρού πλάτους (7-9 bit $\times$ 10 bit, π.χ. \texttt{mul\_8s\_10s\_18}) και υλοποιούνται με LUT, σε αντίθεση με τους 17 bit $\times$ 8-10 bit πολλαπλασιαστές των \texttt{layer\_2} και \texttt{layer\_3} (π.χ. \texttt{mul\_17s\_10s\_27}).
+
+\subsection{\texttt{-O3} SW Optimization}
+Με το ίδιο bitstream (εκδοχή iv) εκτελούμε ξανά στην πλακέτα με optimization \texttt{-O3} στον host.
+
+\begin{lstlisting}
+=== GAN generator: HLS IP vs Cortex-A53 (standalone) ===
+IP base address : 0x80000000
+Images          : 1000
+Timer           : 33333328 ticks/s
+Starting hardware calculations...
+Hardware calculations finished.
+Starting software calculations...
+Software calculations finished.
+
+Hardware time / image :      242.5 ticks  (    7.27 us)
+Software time / image :     6978.6 ticks  (  209.36 us)
+Speed-Up              :     28.782
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+  idx 10 : max error  16, PSNR  39.67 dB
+  idx 11 : max error  17, PSNR  39.56 dB
+  idx 12 : max error  13, PSNR  44.05 dB
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|}
+\hline
+ & \textbf{-O2} & \textbf{-O3} \\
+\hline
+HW time / image & 7.27 $\mu$s & 7.27 $\mu$s \\
+SW time / image & 241.88 $\mu$s & 209.36 $\mu$s \\
+Speed-up        & 33.261 & 28.782 \\
+\hline
+\end{tabular}
+\caption{Σύγκριση -O2 και -O3 για την optimized υλοποίηση}
+\label{tab:1e}
+\end{table}
+
+Το design εξακολουθεί να κερδίζει, με speedup 28.782$\times$. Ο χρόνος του SW μειώνεται κατά $\sim$13\%, από 241.88 σε 209.36 $\mu$s, ενώ ο χρόνος του HW μένει πρακτικά ίδιος (242.4 έναντι 242.5 ticks). Ο χρόνος του HW αποτελείται από το latency του IP και το κόστος της κλήσης (cache maintenance, εγγραφές AXI-Lite, polling), και κανένα από τα δύο δεν εξαρτάται από τις βελτιστοποιήσεις του compiler. Επομένως το speedup μειώνεται στην ίδια αναλογία με τη βελτίωση του SW.
+
+Για να πλησιάσει το ήδη optimized design μεγαλύτερη ταχύτητα εκτέλεσης, θα μπορούσαν να γίνουν τα εξής:
+
+\begin{itemize}
+    \item \textbf{Μείωση του κόστους ανά κλήση.} Από τους $\approx 727$ κύκλους που μετρήθηκαν στο board, μόνο οι 512 είναι το latency του IP, ενώ οι $\approx 215$ ($\sim$30\%) είναι σταθερό κόστος της κλήσης. Αν το IP επεξεργαζόταν πολλές εικόνες σε μία κλήση, με ένα flush για όλο το dataset, το κόστος αυτό θα μοιραζόταν σε όλες τις εικόνες. Αυτό απαιτεί αλλαγή του interface και του host κώδικα.
+    \item \textbf{Επικάλυψη των layers (\texttt{DATAFLOW}).} Η top function δεν είναι pipelined (Interval 513), οπότε τα loops εκτελούνται σειριακά. Με \texttt{DATAFLOW} και streams ανάμεσα στα στάδια, το \texttt{read\_input} θα μπορούσε να επικαλύπτεται με το \texttt{layer\_1}, που καταναλώνει τις εισόδους με τη σειρά που φτάνουν. Αν το IP επεξεργαζόταν πολλές εικόνες ανά κλήση, θα μπορούσαν να επικαλύπτονται και διαδοχικές εικόνες. Αυτό απαιτεί αναδιάρθρωση του κώδικα και όχι μόνο pragmas.
+    \item \textbf{Περισσότερος παραλληλισμός στο \texttt{layer\_3}.} Το \texttt{layer\_3} παραμένει το μεγαλύτερο τμήμα (199 κύκλοι). Με unroll factor 4 θα έπεφτε περίπου στο μισό, αλλά θα χρειαζόταν αντίγραφα του LUT \texttt{tanh\_vals} (η \texttt{rom\_2p} δίνει μόνο δύο αναγνώσεις ανά κύκλο) και διπλάσιους πολλαπλασιαστές, δηλαδή 200 DSP μόνο για το \texttt{layer\_3}, από 100 που έχουμε τώρα. Το \texttt{read\_input} δεν μπορεί να γίνει ταχύτερο από 98 κύκλους, αφού το m\_axi είναι ήδη 128 bit (4 floats ανά κύκλο).
+    \item \textbf{Υψηλότερη συχνότητα ρολογιού.} Στο baseline το estimated clock είναι 7.3 ns έναντι target 10 ns. Θα μπορούσε να δοκιμαστεί μικρότερη περίοδος, ελέγχοντας στη σύνθεση και στο Vivado αν ικανοποιείται το timing. Στο optimized design το \texttt{layer\_2} έχει ήδη μικρό slack (0.23 ns).
+    \item \textbf{Μικρότερη ακρίβεια datatypes.} Με λιγότερα bits οι πολλαπλασιαστές γίνονται μικρότεροι, οπότε χωράει περισσότερος παραλληλισμός με τα ίδια resources, εις βάρος της ποιότητας (βλ. Άσκηση 2).
+\end{itemize}
+
+\section{Άσκηση 2: Quality Measurement}
+Στο σημείο αυτό 	καλούμαστε να μετρήσουμε την ποιότητα ανακατασκευής των εικόνων μέσω του Jupyter Lab του AUP-ZU3 χρησιμοποιώντας το βοηθητικό notebook που μας δίνεται.
+
+Το notebook υπολογίζει τις 1000 πρώτες εικόνες σε SW (float μοντέλο σε numpy) και σε HW (μέσω του IP της optimized υλοποίησης iv), και τις συγκρίνει. Οι έξοδοι του δικτύου, που ανήκουν στο $[-1, 1]$, απεικονίζονται σε ακέραια επίπεδα γκρι $0...255$, και για κάθε εικόνα υπολογίζονται:
+\begin{itemize}
+    \item το \textbf{max error}: η μέγιστη απόλυτη διαφορά pixel ανάμεσα σε SW και HW,
+    \item το \textbf{mean error}: η μέση απόλυτη διαφορά pixel,
+    \item το \textbf{PSNR}: $20 \log_{10}\left(255 / \sqrt{\mathrm{MSE}}\right)$ σε dB.
+\end{itemize}
+
+\subsection{SW/HW Quality Comparison}
+Στο Σχήμα \ref{fig:2a_idx} οι ανακατασκευές SW και HW είναι οπτικά ίδιες για όλα τα idx. Με μέσο σφάλμα κάτω από 0.6, η διαφορά τους δεν είναι ορατή με το μάτι. Το κάτω μισό που παράγεται συνεχίζει λογικά το ψηφίο της εισόδου: '0' για το idx 10, '6' για το idx 11 και '9' για το idx 12. Στο idx 11 το παραγόμενο μισό έχει θόρυβο και διάσπαρτα pixels, αλλά αυτά εμφανίζονται και στο SW, άρα οφείλονται στο ίδιο το μοντέλο και όχι στην υλοποίηση HW. Το idx 11 έχει επίσης το μεγαλύτερο max error (17) και το μικρότερο PSNR (42.57 dB) από τα τρία.
+
+Τα max errors συμπίπτουν με αυτά που τύπωσε η εφαρμογή στην πλακέτα (16, 17, 13), ενώ το PSNR του notebook είναι κατά 3.01 dB μεγαλύτερο (π.χ. 42.68 έναντι 39.67 dB για το idx 10). Αυτό συμβαίνει επειδή το notebook υπολογίζει τα metrics πάνω σε ολόκληρη την εικόνα 28$\times$28, ενώ η standalone εφαρμογή μόνο στο παραγόμενο κάτω μισό. Το άνω μισό είναι ίδιο σε SW και HW, οπότε το MSE υποδιπλασιάζεται και το PSNR αυξάνεται κατά $10 \log_{10} 2 \approx 3.01$ dB. Η συμφωνία αυτή δείχνει ότι το IP παράγει τα ίδια pixels και στις δύο ροές εκτέλεσης.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|r|r|r|}
+\hline
+\textbf{idx} & \textbf{max error} & \textbf{mean error} & \textbf{PSNR (dB)} \\
+\hline
+10 & 16 & 0.486 & 42.68 \\
+11 & 17 & 0.534 & 42.57 \\
+12 & 13 & 0.247 & 47.07 \\
+\hline
+\end{tabular}
+\caption{Ποιότητα HW έναντι SW για 8 bits (Jupyter)}
+\label{tab:2a}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{2a_idx.png}
+\caption{Input, Ανακατασκευή SW και Ανακατασκευή HW για idx 10, 11, 12 (8 bits)}
+\label{fig:2a_idx}
+\end{figure}
+
+\subsection{Επίδραση της Ακρίβειας του Datatype στην Ποιότητα Ανακατασκευής}
+Η ακρίβεια του datatype ορίζεται από το \texttt{GAN\_BITS} στο \texttt{network.h}, που δίνει το πλήθος των κλασματικών bits. Τα βάρη και οι τιμές της tanh αποθηκεύονται ως \\ \texttt{ap\_fixed<GAN\_BITS+2, 2>} (2 ακέραια και \texttt{GAN\_BITS} κλασματικά bits), και οι accumulators ως \texttt{ap\_fixed<GAN\_BITS+9, 9>}, με τα ίδια \texttt{GAN\_BITS} κλασματικά bits.
+
+Η tanh υλοποιείται με LUT (\texttt{tanh\_vals}) $2^{\texttt{GAN\_BITS}+2}$ θέσεων, που καλύπτει το διάστημα $[-2, 2)$ με βήμα $2^{-\texttt{GAN\_BITS}}$ (βλ. Πίνακα \ref{tab:tanh}). Η ακρίβεια της tanh επηρεάζεται με δύο τρόπους. Πρώτον, όλες οι είσοδοι μέσα σε ένα βήμα αντιστοιχούν στην ίδια θέση του LUT. Δεύτερον, οι ίδιες οι τιμές του LUT στρογγυλοποιούνται σε πολλαπλάσια του $2^{-\texttt{GAN\_BITS}}$. Έξω από το $[-2, 2)$ η \texttt{tanh\_hw} επιστρέφει $\pm 1$, ενώ $\tanh(2) \approx 0.964$. Το σφάλμα κορεσμού αυτό ($\approx 0.036$) δεν εξαρτάται από τα bits.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|r|r|c|}
+\hline
+\textbf{GAN\_BITS} & \textbf{Θέσεις LUT} & \textbf{Βήμα} & \textbf{Υλοποίηση \texttt{tanh\_vals}} \\
+\hline
+4  & 64   & 0.0625       & 5 bit, 0 BRAM \\
+8  & 1024 & 0.00390625   & 9 bit, 1 BRAM \\
+10 & 4096 & 0.0009765625 & 11 bit, 3 BRAM \\
+\hline
+\end{tabular}
+\caption{LUT της tanh ανά Ακρίβεια}
+\label{tab:tanh}
+\end{table}
+
+Πάνω στην optimized υλοποίηση (εκδοχή iv) αλλάζουμε μόνο το \texttt{GAN\_BITS}, και για κάθε τιμή επαναλαμβάνουμε τη διαδικασία εκτέλεσης του notebook.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|r|r|r|r|r|}
+\hline
+\textbf{GAN\_BITS} & \textbf{Latency} & \textbf{BRAM} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+\hline
+4  & 513 & 42 (9\%)   & 123 (34\%) & 6285 & 18391 (26\%) \\
+8  & 512 & 109 (25\%) & 130 (36\%) & 7621 & 23983 (33\%) \\
+10 & 512 & 147 (34\%) & 250 (69\%) & 8261 & 17944 (25\%) \\
+\hline
+\end{tabular}
+\caption{Latency (κύκλοι) και Resources ανά Ακρίβεια (C Synthesis)}
+\label{tab:2b_res}
+\end{table}
+
+Το latency μένει ουσιαστικά ίδιο, αφού τα pragmas είναι τα ίδια, ενώ τα resources αλλάζουν με το πλάτος των τιμών. Με 4 bits τα BRAM πέφτουν στα 42, καθώς πολλά banks του \texttt{W3} (4-6 bit) και η LUT της tanh υλοποιούνται χωρίς BRAM. Με 10 bits τα DSP σχεδόν διπλασιάζονται (250, 69\%), καθώς οι 120 πολλαπλασιαστές του \texttt{layer\_1} γίνονται 9-11 bit $\times$ 12 bit και υλοποιούνται σε DSP, ενώ με 8 bits είναι σε LUT. Για τον ίδιο λόγο τα LUT των 10 bits είναι λιγότερα από των 8.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|ccc|ccc|ccc|}
+\hline
+ & \multicolumn{3}{c|}{\textbf{max error}} & \multicolumn{3}{c|}{\textbf{mean error}} & \multicolumn{3}{c|}{\textbf{PSNR (dB)}} \\
+\textbf{GAN\_BITS} & 10 & 11 & 12 & 10 & 11 & 12 & 10 & 11 & 12 \\
+\hline
+4  & 255 & 249 & 255 & 15.459 & 14.198 & 14.950 & 14.05 & 14.63 & 13.53 \\
+8  & 16  & 17  & 13  & 0.486  & 0.534  & 0.247  & 42.68 & 42.57 & 47.07 \\
+10 & 5   & 5   & 4   & 0.119  & 0.175  & 0.112  & 54.09 & 52.56 & 53.77 \\
+\hline
+\end{tabular}
+\caption{Ποιότητα HW έναντι SW ανά ακρίβεια για idx 10, 11, 12}
+\label{tab:2b_quality}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{2b_4bit_idx.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{2b_10bit_idx.png}
+\caption{Input, SW και HW για idx 10, 11, 12: 4 bits (αριστερά) και 10 bits (δεξιά)}
+\label{fig:2b_idx}
+\end{figure}
+
+Στην περίπτωση του \texttt{GAN\_BITS} = 4 η ποιότητα καταρρέει. Το max error φτάνει 249-255, δηλαδή υπάρχουν pixels που είναι λευκά στο SW και μαύρα στο HW ή αντίστροφα, και το PSNR πέφτει στα 13.5-14.6 dB. Το mean error ($\sim$15 επίπεδα γκρι, 25-60 φορές μεγαλύτερο από τα 8 bits) δείχνει ότι το σφάλμα αφορά πολλά pixels και όχι μεμονωμένα. Οπτικά (βλ. Σχήμα \ref{fig:2b_idx}), στο idx 10 λείπει το κάτω αριστερό τμήμα του '0'. Στο idx 11 ο κύκλος του '6' είναι μισός και στο idx 12 η κάθετη γραμμή του '9' είναι κοντύτερη και διακεκομμένη. Αυτό οφείλεται στο ότι με βήμα 0.0625, κάθε τιμή με απόλυτη τιμή κάτω από 0.03125 στρογγυλοποιείται σε 0. Αυτό συμβαίνει σε πολλά βάρη του \texttt{W1} (π.χ. 0.0069 και -0.0027 στην πρώτη γραμμή του \texttt{weight\_definitions.h}), ενώ με την ίδια χονδρική ακρίβεια λειτουργούν και οι accumulators και η LUT της tanh (64 θέσεις). Τα σφάλματα συσσωρεύονται στα τρία layers και φτάνουν να αλλάξουν το πρόσημο της εξόδου πριν την tanh.
+
+Στην περίπτωση του \texttt{GAN\_BITS} = 10 η ποιότητα βελτιώνεται σε σχέση με τα 8 bits: το max error πέφτει σε 4-5 και το PSNR ανεβαίνει στα 52.6-54.1 dB, δηλαδή $\sim$7-11 dB περισσότερο. Οπτικά όμως οι εικόνες είναι σχεδόν ίδιες με του SW και με των 8 bits, γιατί ήδη στα 8 bits η διαφορά δεν ήταν ορατή. Η βελτίωση φαίνεται μόνο στις μετρικές, ενώ έχουμε κόστος επιπλέον 120 DSP (βλ. Πίνακα \ref{tab:2b_res}).
+
+
+\subsection{Ιδανική Μετρική Ποιότητας Ανακατασκευής και Ιδανική Ακρίβεια}
+Για τις ακρίβειες \texttt{GAN\_BITS} που δοκιμάστηκαν, τα max pixel error και PSNR φαίνονται στον Πίνακα \ref{tab:2b_quality}. Το max pixel error κρίνεται από ένα μόνο pixel, το χειρότερο της εικόνας. Για παράδειγμα, στα 8 bits το idx 10 έχει max error 16 ενώ το mean error είναι 0.486, άρα το μέγιστο σφάλμα αφορά λίγα pixels και δεν περιγράφει τη συνολική ποιότητα. Το PSNR υπολογίζεται από το MSE όλων των pixels, οπότε αποτυπώνει τη συνολική απόκλιση της εικόνας, ενώ λόγω του τετραγώνου τιμωρεί περισσότερο τα μεγάλα σφάλματα. Επιπλέον, η λογαριθμική του κλίμακα παράγει συγκρίσιμες τιμές που διαφέρουν κατά τάξεις μεγέθους (4 bits: $\sim$14 dB, 10 bits: $\sim$54 dB). Για τους λόγους αυτούς προτιμάται το PSNR, με το max error ως συμπληρωματική ένδειξη του χειρότερου σφάλματος. Πρέπει πάντως να υπολογίζεται με τον ίδιο ορισμό σε όλες τις συγκρίσεις, καθώς όπως δείξαμε στην Παράγραφο 2.1, το PSNR πάνω σε ολόκληρη την εικόνα είναι κατά 3.01 dB μεγαλύτερο από αυτό στο κάτω μισό.
+
+Η επιλογή της ιδανικής ακρίβειας είναι συμβιβασμός μεταξύ ποιότητας και resources, αφού το latency είναι ίδιο σε όλες τις περιπτώσεις (512-513 κύκλοι). Για τις τιμές που δοκιμάσαμε ισχύουν τα παρακάτω:
+\begin{itemize}
+    \item Τα 4 bits απορρίπτονται: με PSNR $\sim$14 dB και max error 255 οι ανακατασκευές αλλάζουν σχήμα και το ψηφίο καθίσταται δυσανάγνωστο.
+    \item Τα 10 bits δίνουν το υψηλότερο PSNR (52.6-54.1 dB), αλλά χρειάζονται 250 DSP (69\%) και 147 BRAM, χωρίς ορατή διαφορά στις εικόνες σε σχέση με τα 8 bits.
+    \item Τα 8 bits δίνουν εικόνες οπτικά σχεδόν ίδιες με το SW (PSNR 42.6-47.1 dB, max error $\leq 17$) με 130 DSP (36\%) και 109 BRAM.
+\end{itemize}
+Από τις ακρίβειες που μετρήθηκαν, κρίνουμε ιδανική την 8 bits, καθώς είναι η μικρότερη που δίνει ανακατασκευή οπτικά σχεδόν ίδια με το SW, με σχεδόν τα μισά DSP από τα 10 bits. Οι ακρίβειες 5-7 bits δεν δοκιμάστηκαν, αλλά είναι πιθανό κάποια από αυτές να αρκεί με ακόμα λιγότερα resources.
+
+\end{document}
