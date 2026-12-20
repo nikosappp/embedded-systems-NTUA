@@ -1,0 +1,7 @@
+\xpg@aux {}{greek}
+\contentsline {section}{\numberline {1}Ερώτημα Α: Scalar Baseline}{3}{}%
+\contentsline {section}{\numberline {2}Ερώτημα Β: Scalar με Tiling}{4}{}%
+\contentsline {section}{\numberline {3}Ερώτημα Γ: Vector 4}{5}{}%
+\contentsline {section}{\numberline {4}Ερώτημα Δ: Vector 8}{6}{}%
+\contentsline {section}{\numberline {5}Ερώτημα Ε: Vector Register Files}{8}{}%
+\contentsline {section}{\numberline {6}Ερώτημα ΣΤ: SQRT LUT στην Τοπική Μνήμη}{9}{}%

@@ -1,0 +1,358 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, left=2cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{amsmath, amsfonts}
+\usepackage{graphicx}
+\usepackage{polyglossia}
+\usepackage{float}
+\setdefaultlanguage{greek}
+\setotherlanguage{english}
+\setmainfont{Palatino Linotype}
+\newfontfamily\greekfonttt{Consolas}[Scale=MatchLowercase]
+%\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{bm}
+\usepackage{makecell}
+\renewcommand\theadfont{\bfseries} 
+
+% This is for code
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small}
+\usepackage{xcolor} % Required for custom colors
+
+% This is for CSV
+\usepackage{csvsimple-l3}
+
+
+% Define custom colors
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Define a custom style for C code
+\lstdefinestyle{CStyle}{
+    language=C,
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\begin{document}
+
+% --- HEADER START ---
+\noindent
+\begin{minipage}[t]{\textwidth}
+    {\large \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}} \\
+    \textbf{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών} \\    
+    \textbf{Τομέας Τεχνολογίας Πληροφορικής και Υπολογιστών} \\
+    Μάθημα: "Σχεδιασμός Ενσωματωμένων Συστημάτων" \\
+    Ακαδ. Έτος: 2026-2027
+\end{minipage}
+
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{1cm}
+% --- HEADER END ---
+
+
+% --- TITLE SECTION ---
+\begin{center}
+    {\LARGE \textbf{7η Εργαστηριακή Άσκηση}} \\[0.5cm]
+    {\large Architectural Exploration και Application Mapping σε CGRAs}
+\end{center}
+\vspace{1cm}
+
+
+% --- AUTHORS SECTION ---
+\begin{center}
+	\textbf{Αποστολόπουλος Νικόλαος} \\
+	(03122614) \\
+	\textbf{Γκριμπογιάννης Χαρίλαος} \\
+	(03122002)
+\end{center}
+\vspace{1cm}
+
+% --- ABSTRACT SECTION ---
+\begin{center}
+    \textbf{\large Περίληψη}
+\end{center}
+
+\noindent
+Η παρούσα εργασία υλοποιήθηκε στα πλαίσια του μαθήματος "Σχεδιασμός Ενσωματωμένων Συστημάτων" και αφορά στη μελέτη των Coarse Grained Reconfigurable Architectures (CGRAs). Η εφαρμογή που μελετάται είναι ο υπολογισμός των ευκλείδειων αποστάσεων ενός συστήματος προτάσεων ταινιών που βασίζεται στον αλγόριθμο kNN, την οποία είχαμε επιταχύνει σε FPGA στην 5η εργαστηριακή άσκηση. Ο υπολογισμός απεικονίζεται σε scalar, Vector 4 και Vector 8 αρχιτεκτονικές, με διαφορετικά μεγέθη τοπικής μνήμης, και εξετάζονται επιπλέον το πλήθος των Vector Register Files και η τοποθέτηση του LUT της τετραγωνικής ρίζας στην τοπική μνήμη. Τελικός στόχος είναι να αξιολογηθεί η επίδραση της παραλληλίας και της ιεραρχίας μνήμης στους κύκλους εκτέλεσης και στο area. Για τη διεξαγωγή της εργασίας χρησιμοποιείται η πλατφόρμα CGRA Studio, με τον compiler tcecc και τον cycle accurate simulator ttasim.
+\pagebreak
+
+\tableofcontents
+\pagebreak
+
+\section*{Εφαρμογή: Υπολογισμός Ευκλείδειων Αποστάσεων σε CGRA}
+
+\section{Ερώτημα Α: Scalar Baseline}
+Εκτελούμε τον κώδικα με \texttt{VEC=0 TILING=0} σε grid με μία μονάδα από κάθε είδος (Σχήμα \ref{fig:qA_grid}). Επειδή δεν χρησιμοποιείται τοπική μνήμη, αφαιρούμε από το grid το LM, το AGU και το ID του, οπότε τα δεδομένα και η στοίβα βρίσκονται στην εξωτερική μνήμη. Με την προεπιλεγμένη τιμή του stack pointer (32768) η στοίβα έπεφτε πάνω στον πίνακα των κριτικών και το GM check έβγαζε λάθος σε μία ταινία (1023/1024). Για τον λόγο αυτό, στο πεδίο Initial stack pointer του CGRA Studio ορίσαμε την τιμή 65536 (64 KiB), ώστε η στοίβα να μη φτάνει στα δεδομένα, που καταλαμβάνουν περίπου 49.5 KiB. Με αυτή την αλλαγή το αποτέλεσμα είναι σωστό (1024/1024).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{qA_grid.png}
+\caption{Scalar baseline: το grid με χρωματισμό ανά utilization}
+\label{fig:qA_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Unit} & \textbf{Utilization (\%)} & \textbf{Area (mm$^2$)} & \textbf{Area (\%)} \\
+\hline
+RF       & 93.5 & 0.0216 & 15.7 \\
+ALU      & 67.0 & 0.0112 & 8.1  \\
+MUL      & 53.5 & 0.0468 & 34.0 \\
+IMM      & 35.4 & 0.0020 & 1.5  \\
+LSU      & 8.4  & 0.0217 & 15.8 \\
+ABU      & 4.2  & 0.0171 & 12.5 \\
+ID ($\times$5) & - & 0.0171 & 12.4 \\
+\hline
+\textbf{Σύνολο} & & \textbf{0.138} & \\
+\hline
+\end{tabular}
+\caption{Scalar baseline: Utilization και Area ανά Unit}
+\label{tab:qA}
+\end{table}
+
+Χρησιμοποιούνται και τα 6 PEs του grid (Πίνακας \ref{tab:qA}). Το μέγιστο utilization είναι 93.5\% και εμφανίζεται στο RF. Η εκτέλεση διαρκεί 220322 κύκλους και το design πιάνει 0.138 mm$^2$ σε SkyWater 130 nm, χωρίς καθόλου SRAM.
+
+Ένα CGRA δεν είναι κατάλληλο για αυτό το configuration. Τα CGRA αποδίδουν όταν πολλά PEs δουλεύουν παράλληλα και τα δεδομένα βρίσκονται κοντά τους, σε τοπική μνήμη. Η εφαρμογή έχει παραλληλία, αφού οι αποστάσεις των 1024 ταινιών είναι ανεξάρτητες μεταξύ τους, αλλά με ένα μόνο MUL οι 32768 πολλαπλασιασμοί (1024 ταινίες $\times$ 32 χρήστες) γίνονται ένας κάθε φορά. Το RF δουλεύει σχεδόν συνεχώς, ενώ τα υπόλοιπα PEs μένουν ανενεργά για μεγάλο μέρος της εκτέλεσης. Από τα 12 buses του CGRA χρησιμοποιούνται κατά μέσο όρο μόλις 2.6 σε κάθε κύκλο (562454 moves σε 220322 κύκλους). Έτσι το CGRA λειτουργεί ουσιαστικά σαν ένας απλός scalar επεξεργαστής.
+
+Επιπλέον, όλες οι αναγνώσεις γίνονται από την εξωτερική μνήμη με 2 κύκλους, ακόμα και για την ταινία αναφοράς, που διαβάζεται ξανά σε κάθε σύγκριση. Το LSU όμως έχει utilization μόλις 8.4\%, οπότε αυτό που περιορίζει κυρίως την ταχύτητα είναι η έλλειψη παραλληλίας και όχι η μνήμη. Το πλεονέκτημα του design είναι το πολύ μικρό area.
+
+\section{Ερώτημα Β: Scalar με Tiling}
+Προσθέτουμε στο grid του Ερωτήματος Α ένα LM και ένα AGU με το ID του (Σχήμα \ref{fig:qB_grid}) και εκτελούμε τον κώδικα με \texttt{VEC=0 TILING=1}. Οι ταινίες αντιγράφονται τμηματικά, σε tiles, από την εξωτερική στην τοπική μνήμη και οι αποστάσεις υπολογίζονται από εκεί. Κάθε tile καταλαμβάνει τη μισή τοπική μνήμη, ώστε να μένει χώρος για τη στοίβα και την ταινία αναφοράς. Με 2 KiB, κάθε tile περιέχει 32 ταινίες. Ξεκινάμε από αυτό το μέγεθος και δοκιμάζουμε έως 64 KiB (Πίνακας \ref{tab:qB}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{qB_grid.png}
+\caption{Scalar με tiling, SPM 2 KiB: το grid με χρωματισμό ανά utilization}
+\label{fig:qB_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\thead{SPM} & \thead{Κύκλοι} & \thead{Speedup} & \thead{Area\\(mm$^2$)} & \thead{SRAM\\(mm$^2$)} & \thead{Area $\times$ cycles\\(mm$^2$ $\cdot$ kcycles)} \\
+\hline
+baseline & 220322 & 1    & 0.138 & 0     & 30.30  \\
+2 KiB    & 202168 & 1.09 & 0.309 & 0.147 & 62.56  \\
+4 KiB    & 201256 & 1.09 & 0.358 & 0.195 & 71.97  \\
+8 KiB    & 200800 & 1.10 & 0.505 & 0.343 & 101.47 \\
+16 KiB   & 200572 & 1.10 & 0.729 & 0.566 & 146.12 \\
+32 KiB   & 200465 & 1.10 & 1.294 & 1.132 & 259.48 \\
+64 KiB   & 198336 & 1.11 & 2.426 & 2.263 & 481.17 \\
+\hline
+\end{tabular}
+\caption{Scalar με tiling: αποτελέσματα ανά μέγεθος τοπικής μνήμης (Speedup ως προς το baseline του Ερωτήματος Α)}
+\label{tab:qB}
+\end{table}
+
+Με τοπική μνήμη 2 KiB η εκτέλεση διαρκεί 202168 κύκλους, δηλαδή το speedup είναι 1.09$\times$, ενώ το area γίνεται 2.2 φορές μεγαλύτερο. Το αποτέλεσμα δεν είναι αποδεκτό, αφού το κέρδος σε ταχύτητα είναι πολύ μικρό σε σχέση με το κόστος και το area $\times$ cycles διπλασιάζεται.
+
+Το speedup είναι μικρό για δύο λόγους. Πρώτον, η μνήμη δεν ήταν ο κύριος περιορισμός. Οι πολλαπλασιασμοί παραμένουν 32768 και εκτελούνται από ένα μόνο MUL, ενώ το utilization του RF αυξάνεται από 93.5\% σε 100\%. Δεύτερον, κάθε ταινία χρησιμοποιείται μία μόνο φορά, οπότε η αντιγραφή της στην τοπική μνήμη δεν μειώνει τις αναγνώσεις από την εξωτερική. Επαναχρησιμοποιείται μόνο η ταινία αναφοράς, η οποία διαβάζεται πλέον από την τοπική μνήμη.
+
+Με μεγαλύτερη τοπική μνήμη το αποτέλεσμα δεν βελτιώνεται ουσιαστικά. Στα 64 KiB χρειάζονται μόλις 1.9\% λιγότεροι κύκλοι από ό,τι στα 2 KiB, ενώ το area είναι 7.9 φορές μεγαλύτερο. Οι υπολογισμοί είναι ίδιοι σε όλα τα μεγέθη και αλλάζει μόνο το πλήθος των tiles, από 32 στα 2 KiB σε 1 στα 64 KiB. Το logic παραμένει επίσης ίδιο (0.163 mm$^2$), άρα όλο το επιπλέον area είναι SRAM. Επομένως, η καλύτερη επιλογή για το scalar με tiling είναι τα 2 KiB, που έχουν το μικρότερο area $\times$ cycles.
+
+\section{Ερώτημα Γ: Vector 4}
+Φορτώνουμε την έτοιμη αρχιτεκτονική Vector 4 (Σχήμα \ref{fig:qC_grid}) και εκτελούμε τον κώδικα με \texttt{VEC=4 TILING=1}. Κάθε vector unit αποτελείται από 4 ίδιες μονάδες που ελέγχονται από ένα ID, οπότε υπολογίζονται οι αποστάσεις 4 ταινιών ταυτόχρονα. Η τοπική μνήμη χωρίζεται σε 4 banks, ώστε να διαβάζονται 4 τιμές στον ίδιο κύκλο. Τα αποτελέσματα για μεγέθη από 2 έως 64 KiB φαίνονται στον Πίνακα \ref{tab:qC}. Το speedup υπολογίζεται ως προς το Ερώτημα Α (220322 κύκλοι) και ως προς την καλύτερη επιλογή του Ερωτήματος Β (2 KiB, 202168 κύκλοι).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{qC_grid.png}
+\caption{Vector 4, SPM 2 KiB: το grid με χρωματισμό ανά utilization}
+\label{fig:qC_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+\thead{SPM} & \thead{Κύκλοι} & \thead{Speedup\\(Α)} & \thead{Speedup\\(Β)} & \thead{Area\\(mm$^2$)} & \thead{SRAM\\(mm$^2$)} & \thead{Area $\times$ cycles\\(mm$^2$ $\cdot$ kcycles)} \\
+\hline
+2 KiB  & 58907 & 3.74 & 3.43 & 1.148 & 0.419 & 67.64  \\
+4 KiB  & 56347 & 3.91 & 3.59 & 1.148 & 0.419 & 64.70  \\
+8 KiB  & 55571 & 3.96 & 3.64 & 1.316 & 0.587 & 73.14  \\
+16 KiB & 55015 & 4.00 & 3.67 & 1.509 & 0.780 & 83.01  \\
+32 KiB & 54503 & 4.04 & 3.71 & 2.100 & 1.370 & 114.44 \\
+64 KiB & 54605 & 4.03 & 3.70 & 2.993 & 2.263 & 163.41 \\
+\hline
+\end{tabular}
+\caption{Vector 4: αποτελέσματα ανά μέγεθος τοπικής μνήμης}
+\label{tab:qC}
+\end{table}
+
+Η εκτέλεση γίνεται περίπου 4 φορές ταχύτερη από το baseline, ενώ το tiling χωρίς vectorization έδινε μόλις 1.09$\times$. Οι πολλαπλασιασμοί μειώνονται από 32768 σε 8192, αφού καθένας αφορά 4 ταινίες. Ως προς το Ερώτημα Β το speedup είναι μικρότερο από 4, επειδή η αντιγραφή στην τοπική μνήμη, η ανάγνωση του LUT και η εγγραφή των αποστάσεων εξακολουθούν να γίνονται με scalar μονάδες. Στα 4 KiB το μέγιστο utilization είναι 55.6\% και εμφανίζεται στο IMM, ενώ κανένα RF δεν ξεπερνά το 37.1\%. Επομένως, το RF δεν περιορίζει πλέον την εκτέλεση, όπως συνέβαινε στο scalar.
+
+Υπάρχουν εμφανή trade-offs ανάμεσα σε area και κύκλους, τα οποία διαφέρουν ανάλογα με το πού προστίθεται το area:
+\begin{itemize}
+    \item \textbf{Vector units.} Από το scalar με 2 KiB στο Vector 4 με 4 KiB το area γίνεται 3.7 φορές μεγαλύτερο και η εκτέλεση 3.6 φορές ταχύτερη. Το κόστος είναι σχεδόν ανάλογο του κέρδους, οπότε το area $\times$ cycles μένει σχεδόν σταθερό (από 62.56 σε 64.70).
+    \item \textbf{Τοπική μνήμη.} Από τα 4 στα 32 KiB οι κύκλοι μειώνονται μόνο κατά 3.3\%, ενώ το area αυξάνεται κατά 83\%. Στα 64 KiB οι κύκλοι είναι μάλιστα ελαφρώς περισσότεροι από ό,τι στα 32 KiB.
+\end{itemize}
+
+Τα 4 KiB είναι καλύτερα από τα 2 KiB, αφού έχουν το ίδιο area και λιγότερους κύκλους. Το area είναι ίδιο επειδή και στις δύο περιπτώσεις κάθε bank υλοποιείται με την ίδια SRAM του 1 KiB, η οποία στα 2 KiB μένει κατά το ήμισυ αχρησιμοποίητη. Επιλέγουμε λοιπόν τα 4 KiB, που έχουν και το μικρότερο area $\times$ cycles για το Vector 4. Σε σχέση με το baseline το area $\times$ cycles είναι μεγαλύτερο (64.70 έναντι 30.30), οπότε το Vector 4 συμφέρει όταν προτεραιότητα είναι η ταχύτητα.
+
+\section{Ερώτημα Δ: Vector 8}
+Συμπληρώνουμε το block \texttt{VEC == 8} του κώδικα με βάση το αντίστοιχο block του Vector 4. Ο κύριος βρόχος υπολογισμού είναι κοινός για τις δύο αρχιτεκτονικές, οπότε χρειάζονται μόνο οι vector τύποι με 8 στοιχεία και η συνάρτηση \texttt{store\_lanes}:
+
+\begin{lstlisting}[style=CStyle]
+typedef int vint __attribute__((ext_vector_type(8)));
+typedef unsigned vuint __attribute__((ext_vector_type(8)));
+
+static volatile vint lanes;
+
+static inline void store_lanes(vint acc, AS_GM int *dists_hw, int i)
+{
+    lanes = acc;
+    const volatile int *l = (const volatile int *)&lanes;
+#pragma clang loop unroll(disable)
+    for (int j = 0; j < 8; j++)
+        dists_hw[i + j] = dist_q8_table[l[j]];
+}
+\end{lstlisting}
+
+Κάθε μεταβλητή τύπου \texttt{vint} περιέχει μία τιμή για καθεμία από 8 ταινίες, οπότε τα αθροίσματα 8 ταινιών υπολογίζονται ταυτόχρονα. Η \texttt{store\_lanes} αποθηκεύει τα 8 αθροίσματα στην τοπική μνήμη και στη συνέχεια, για το καθένα ξεχωριστά, διαβάζει τη ρίζα από το LUT και γράφει την απόσταση στην εξωτερική μνήμη. Το unroll του βρόχου παραμένει απενεργοποιημένο, όπως και στο Vector 4, ώστε οι αναγνώσεις να μη μετακινηθούν πριν από την αποθήκευση των αθροισμάτων.
+
+Φορτώνουμε την αρχιτεκτονική Vector 8 (Σχήμα \ref{fig:qD_grid}) και εκτελούμε με \texttt{VEC=8 TILING=1}, αρχικά με τα 4 KiB που επιλέξαμε στο Ερώτημα Γ και έπειτα με τα υπόλοιπα μεγέθη (Πίνακας \ref{tab:qD}). Σε όλες τις εκτελέσεις το GM check είναι επιτυχές (1024/1024), άρα η υλοποίηση είναι σωστή.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{qD_grid.png}
+\caption{Vector 8, SPM 2 KiB: το grid με χρωματισμό ανά utilization}
+\label{fig:qD_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+\thead{SPM} & \thead{Κύκλοι} & \thead{Speedup\\(Α)} & \thead{Speedup\\(Γ, 4 KiB)} & \thead{Area\\(mm$^2$)} & \thead{SRAM\\(mm$^2$)} & \thead{Area $\times$ cycles\\(mm$^2$ $\cdot$ kcycles)} \\
+\hline
+2 KiB  & 43035 & 5.12 & 1.31 & 1.841 & 0.602 & 79.24  \\
+4 KiB  & 40475 & 5.44 & 1.39 & 2.077 & 0.838 & 84.08  \\
+8 KiB  & 39699 & 5.55 & 1.42 & 2.077 & 0.838 & 82.47  \\
+16 KiB & 39143 & 5.63 & 1.44 & 2.413 & 1.174 & 94.46  \\
+32 KiB & 38759 & 5.68 & 1.45 & 2.799 & 1.559 & 108.47 \\
+64 KiB & 38733 & 5.69 & 1.45 & 3.980 & 2.741 & 154.17 \\
+\hline
+\end{tabular}
+\caption{Vector 8: αποτελέσματα ανά μέγεθος τοπικής μνήμης}
+\label{tab:qD}
+\end{table}
+
+Με 4 KiB το speedup είναι 5.44$\times$ ως προς το baseline και 1.39$\times$ ως προς το Vector 4 με την ίδια μνήμη. Η ταχύτητα δεν διπλασιάζεται, επειδή μόνο οι vector πράξεις μειώνονται στο μισό (οι πολλαπλασιασμοί από 8192 σε 4096). Η αντιγραφή των 8192 λέξεων στην τοπική μνήμη και η ανάγνωση του LUT με την εγγραφή της απόστασης για κάθε ταινία δεν αλλάζουν. Αυτό φαίνεται και στο utilization των vector units, το οποίο μειώνεται από 40\% σε 27.8\% για το VALU και από 29.1\% σε 20.2\% για το VMUL. Ταυτόχρονα, το area είναι 1.8 φορές μεγαλύτερο από του Vector 4, οπότε το area $\times$ cycles αυξάνεται από 64.70 σε 84.08.
+
+Η μεταβολή της τοπικής μνήμης δεν αλλάζει σημαντικά το speedup. Από τα 4 στα 64 KiB αυξάνεται μόνο από 5.44$\times$ σε 5.69$\times$, ενώ το area σχεδόν διπλασιάζεται. Όπως και στα προηγούμενα ερωτήματα, τα δεδομένα που μεταφέρονται είναι ίδια και αλλάζει μόνο το πλήθος των tiles.
+
+Τα 4 KiB, που ήταν η καλύτερη επιλογή για το Vector 4, δεν είναι η καλύτερη για το Vector 8. Με 8 banks αντιστοιχούν 0.5 KiB σε κάθε bank, το οποίο όμως υλοποιείται με SRAM του 1 KiB. Έτσι, τα 8 KiB έχουν το ίδιο area και λιγότερους κύκλους. Το μικρότερο area $\times$ cycles το έχουν τα 2 KiB, όπου χρησιμοποιείται μικρότερη SRAM, ακριβώς στο μέγεθος του bank. Επομένως, για το Vector 8 προτιμώνται τα 2 KiB όταν μας ενδιαφέρει το area και τα 8 KiB όταν μας ενδιαφέρει η ταχύτητα.
+
+\section{Ερώτημα Ε: Vector Register Files}
+Οι αρχιτεκτονικές Vector 4 και Vector 8 διαθέτουν από δύο Vector Register Files, το vrfa και το vrfb. Σε όλα τα μεγέθη τοπικής μνήμης το utilization τους είναι χαμηλό. Στο Vector 4 είναι 21.7-23.5\% για το vrfa και 14.3-15.5\% για το vrfb, ενώ στο Vector 8 είναι 14.9-16.5\% και 9.8-10.9\% αντίστοιχα. Ταυτόχρονα, τα δύο VRF καταλαμβάνουν περίπου το 24\% του logic area στο Vector 4 και το 28\% στο Vector 8. Επομένως, το utilization τους δεν δικαιολογεί το area που καταναλώνουν.
+
+Επειδή το άθροισμα των δύο utilization δεν ξεπερνά το 39\%, η δουλειά τους μπορεί να γίνει από ένα μόνο VRF. Για τον λόγο αυτό αφαιρούμε το vrfb, που χρησιμοποιείται λιγότερο, μαζί με το ID του (Σχήμα \ref{fig:qE_grid}). Έτσι αφαιρούνται 4 RF από το Vector 4 και 8 RF από το Vector 8, χωρίς καμία αλλαγή στον κώδικα. Επαναλαμβάνουμε τις μετρήσεις για τις καλύτερες λύσεις των Ερωτημάτων Γ και Δ (Πίνακας \ref{tab:qE}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{qE_grid.png}
+\caption{Vector 4 με ένα VRF, SPM 4 KiB: το grid με χρωματισμό ανά utilization}
+\label{fig:qE_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|r|r|r|r|r|r|}
+\hline
+\thead{Αρχιτεκτονική} & \thead{VRF} & \thead{vrfa\\(\%)} & \thead{vrfb\\(\%)} & \thead{Κύκλοι} & \thead{Speedup\\(Α)} & \thead{Area\\(mm$^2$)} & \thead{Area $\times$ cycles\\(mm$^2$ $\cdot$ kcycles)} \\
+\hline
+Vector 4, 4 KiB & 2 & 22.7 & 15.0 & 56347 & 3.91 & 1.148 & 64.70 \\
+                & 1 & 36.4 & -    & 58395 & 3.77 & 1.059 & 61.82 \\
+\hline
+Vector 8, 2 KiB & 2 & 14.9 & 9.8  & 43035 & 5.12 & 1.841 & 79.24 \\
+                & 1 & 24.1 & -    & 44059 & 5.00 & 1.665 & 73.37 \\
+\hline
+Vector 8, 8 KiB & 2 & 16.1 & 10.6 & 39699 & 5.55 & 2.077 & 82.47 \\
+                & 1 & 26.1 & -    & 40723 & 5.41 & 1.901 & 77.43 \\
+\hline
+\end{tabular}
+\caption{Σύγκριση των αρχιτεκτονικών με δύο και με ένα VRF}
+\label{tab:qE}
+\end{table}
+
+Σε όλες τις περιπτώσεις το area μειώνεται περισσότερο από όσο αυξάνονται οι κύκλοι. Στο Vector 4 το area μειώνεται κατά 7.8\% και οι κύκλοι αυξάνονται κατά 3.6\%. Στο Vector 8 το area μειώνεται κατά 9.6\% στα 2 KiB και 8.5\% στα 8 KiB, ενώ οι κύκλοι αυξάνονται κατά 2.4\% και 2.6\% αντίστοιχα. Το area $\times$ cycles βελτιώνεται επομένως κατά 4.5\% στο Vector 4 και κατά 7.4\% και 6.1\% στο Vector 8.
+
+Το utilization του vrfa αυξάνεται περίπου στο άθροισμα των δύο αρχικών, χωρίς να πλησιάζει το όριό του. Οι πράξεις και τα moves παραμένουν ακριβώς ίδια, άρα οι προσωρινές τιμές χωρούν στο ένα VRF και δεν χρειάζεται να μεταφερθούν στην τοπική μνήμη. Οι επιπλέον κύκλοι είναι 2048 στο Vector 4 και 1024 στο Vector 8, όσες είναι και οι επαναλήψεις του εσωτερικού βρόχου σε κάθε περίπτωση. Κάθε επανάληψη διαρκεί δηλαδή έναν κύκλο παραπάνω, πιθανώς επειδή δύο προσβάσεις που γίνονταν ταυτόχρονα στα δύο VRF γίνονται πλέον διαδοχικά.
+
+Το όφελος είναι μεγαλύτερο στο Vector 8, αφού αφαιρούνται διπλάσια RF και οι επαναλήψεις του βρόχου είναι οι μισές. Το μικρότερο area $\times$ cycles από όλες τις vector λύσεις το έχει το Vector 4 με ένα VRF (61.82). Η τιμή αυτή είναι σχεδόν ίδια με του scalar με tiling στα 2 KiB (62.56), με την εκτέλεση όμως να είναι 3.5 φορές ταχύτερη.
+
+\section{Ερώτημα ΣΤ: SQRT LUT στην Τοπική Μνήμη}
+Στα προηγούμενα ερωτήματα το LUT της τετραγωνικής ρίζας βρισκόταν στην εξωτερική μνήμη. Θέτοντας \texttt{SQRT\_TABLE\_GM=0} τοποθετείται στην τοπική, οπότε κάθε ανάγνωσή του διαρκεί 1 κύκλο αντί για 2. Το LUT καταλαμβάνει 12.5 KiB και πρέπει να χωρέσει μαζί με το tile, που καταλαμβάνει τη μισή τοπική μνήμη. Για τον λόγο αυτό απαιτούνται τουλάχιστον 32 KiB. Δοκιμάζουμε τις αρχιτεκτονικές scalar, Vector 4 (Σχήμα \ref{fig:qF_grid}) και Vector 8 με 32 και 64 KiB, με δύο VRF στις vector, και τις συγκρίνουμε με τις αντίστοιχες εκτελέσεις των Ερωτημάτων Β, Γ και Δ (Πίνακας \ref{tab:qF}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{qF_grid.png}
+\caption{Vector 4 με το LUT στην τοπική μνήμη, SPM 32 KiB: το grid με χρωματισμό ανά utilization}
+\label{fig:qF_grid}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+ & \multicolumn{2}{c|}{\textbf{Κύκλοι}} & & & \multicolumn{2}{c|}{\textbf{Area $\times$ cycles}} \\
+\thead{Αρχιτεκτονική} & \thead{LUT\\GM} & \thead{LUT\\SPM} & \thead{Μείωση\\κύκλων (\%)} & \thead{Area\\(mm$^2$)} & \thead{LUT\\GM} & \thead{LUT\\SPM} \\
+\hline
+Scalar, 32 KiB   & 200465 & 199441 & 0.51 & 1.294 & 259.48 & 258.15 \\
+Scalar, 64 KiB   & 198336 & 197312 & 0.52 & 2.426 & 481.17 & 478.69 \\
+Vector 4, 32 KiB & 54503  & 53479  & 1.88 & 2.100 & 114.44 & 112.29 \\
+Vector 4, 64 KiB & 54605  & 53581  & 1.88 & 2.993 & 163.41 & 160.35 \\
+Vector 8, 32 KiB & 38759  & 37735  & 2.64 & 2.799 & 108.47 & 105.60 \\
+Vector 8, 64 KiB & 38733  & 37709  & 2.64 & 3.980 & 154.17 & 150.09 \\
+\hline
+\end{tabular}
+\caption{Σύγκριση με το LUT στην εξωτερική (GM) και στην τοπική μνήμη (SPM)}
+\label{tab:qF}
+\end{table}
+
+Σε όλες τις περιπτώσεις οι κύκλοι μειώνονται ακριβώς κατά 1024. Για κάθε ταινία γίνεται μία ανάγνωση του LUT, άρα οι 1024 αναγνώσεις ολοκληρώνονται έναν κύκλο νωρίτερα η καθεμία. Το κέρδος είναι σταθερό και δεν εξαρτάται από την αρχιτεκτονική ή το μέγεθος της μνήμης. Οι 1024 κύκλοι αντιστοιχούν σε μεγαλύτερο ποσοστό του χρόνου εκτέλεσης στο Vector 8 (2.64\%) από ό,τι στο scalar (0.51\%), αφού το Vector 8 ολοκληρώνεται σε πολύ λιγότερους κύκλους. Το Vector 8 με 64 KiB και το LUT στην τοπική μνήμη είναι το ταχύτερο design που δοκιμάστηκε, με 37709 κύκλους και speedup 5.84$\times$ ως προς το baseline.
+
+Για να χωρέσει όμως το LUT, η τοπική μνήμη πρέπει να αυξηθεί στα 32 KiB. Στον Πίνακα \ref{tab:qF_best} φαίνεται τι σημαίνει αυτό σε σχέση με τις μνήμες που επιλέξαμε στα προηγούμενα ερωτήματα.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Μεταβολή (\%)}} & \multicolumn{2}{c|}{\textbf{Area $\times$ cycles}} \\
+\thead{Αρχιτεκτονική} & \thead{Αρχική\\SPM} & \thead{Κύκλοι} & \thead{Area} & \thead{Αρχικό} & \thead{32 KiB,\\LUT στην SPM} \\
+\hline
+Scalar   & 2 KiB & -1.3 & +319 & 62.56 & 258.15 \\
+Vector 4 & 4 KiB & -5.1 & +83  & 64.70 & 112.29 \\
+Vector 8 & 8 KiB & -4.9 & +35  & 82.47 & 105.60 \\
+\hline
+\end{tabular}
+\caption{Κόστος της αύξησης της τοπικής μνήμης στα 32 KiB για την τοποθέτηση του LUT}
+\label{tab:qF_best}
+\end{table}
+
+Το optimization αυτό δεν είναι καλό trade-off. Οι κύκλοι μειώνονται το πολύ κατά 5.1\%, ενώ το area αυξάνεται από 35\% έως και πάνω από 4 φορές, οπότε το area $\times$ cycles χειροτερεύει σε όλες τις αρχιτεκτονικές. Επιπλέον, μέρος της μείωσης των κύκλων οφείλεται στη μεγαλύτερη τοπική μνήμη και όχι στη θέση του LUT. Η τοποθέτηση του LUT στην τοπική μνήμη συμφέρει μόνο όταν υπάρχει ήδη διαθέσιμη μνήμη τουλάχιστον 32 KiB, αφού τότε οι κύκλοι μειώνονται χωρίς επιπλέον area.
+
+\end{document}
